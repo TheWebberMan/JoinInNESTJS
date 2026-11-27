@@ -6,6 +6,7 @@ import { UserDto } from '../users/dto/user.dto.js';
 import { LoginAuthDto } from "./dto/login-auth.dto.js"
 import { JwtService } from "@nestjs/jwt"
 import * as bcrypt from 'bcrypt';
+import { randomUUID } from 'node:crypto';
 
 type AuthResult = { accesToken: string; id: number; email: string, name: string} // THIS PART IS RETURNED WHEN THE USER LOGS IN
 
@@ -68,6 +69,13 @@ async create(dto: CreateUserDto): Promise<UserDto> {
   const hashedPassword = bcrypt.hashSync(dto.password, salt)
   dto.password = hashedPassword
   
-    return this.usersRepository.create(dto);
+  const newUser = {
+        ...dto,
+        id: randomUUID().replaceAll('-', ''),
+        password: hashedPassword
+    };
+
+
+    return this.usersRepository.create(newUser);
   }
 }

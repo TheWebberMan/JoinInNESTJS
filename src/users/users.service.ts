@@ -4,6 +4,7 @@ import { User } from './users.entity.js';
 import { CreateUserDto } from './dto/create-user.dto.js';
 import { UpdateUserDto } from './dto/update-user.dto.js';
 import { UserDto } from './dto/user.dto.js';
+import { StringDecoder } from 'string_decoder';
 
 @Injectable()
 export class UsersService {
@@ -15,7 +16,7 @@ constructor(
     return this.usersRepository.findAll();
   }
 
-  async findByID(id: number): Promise<User> {
+  async findByID(id: string): Promise<User> {
     const user = await this.usersRepository.findByID(id);
 
     if (!user) {
@@ -25,12 +26,9 @@ constructor(
     return user;
   }
 
-   async create(dto: CreateUserDto): Promise<UserDto> {
-    return this.usersRepository.create(dto);
-  }
 
   async update(
-    id: number,
+    id: string,
     dto: UpdateUserDto,
   ): Promise<UserDto> {
     const user = await this.usersRepository.update(id, dto);
@@ -44,7 +42,7 @@ constructor(
     return user
   }
 
-  async delete(id: number): Promise<void> {
+  async delete(id: string): Promise<void> {
     const deleted = await this.usersRepository.delete(id);
 
     if (!deleted) {

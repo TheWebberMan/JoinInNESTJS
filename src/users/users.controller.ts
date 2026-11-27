@@ -14,23 +14,17 @@ export class UsersController {
         return this.usersService.findAll()
     }
     @Get(':id')
-    findByID(@Param('id', ParseIntPipe) id: number) {
+    findByID(@Param('id', ParseIntPipe) id: string) {
         return  this.usersService.findByID(id)
     }
 
-
-    @Post()
-    create(@Body(ValidationPipe) createUserDto: CreateUserDto){
-        return this.usersService.create(createUserDto)
-    }
-
     @Patch(':id')
-    update(@Param('id', ParseIntPipe) id: number, @Body(ValidationPipe) userUpdateDto: UpdateUserDto) {
+    update(@Param('id') id: string, @Body(ValidationPipe) userUpdateDto: UpdateUserDto) {
         return  this.usersService.update(id, userUpdateDto)
     }
 
     @Delete(':id')
-    delete(@Param('id', ParseIntPipe) id: number) {
+    delete(@Param('id') id: string) {
         return  this.usersService.delete(id)
     }
 }

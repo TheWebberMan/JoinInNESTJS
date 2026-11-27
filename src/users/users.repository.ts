@@ -33,7 +33,7 @@ export class UsersRepository {
     }
 }
 
-async findByID(id: number): Promise<User | null> {
+async findByID(id: string): Promise<User | null> {
     const session = this.driver.session({
   database: this.config.getOrThrow<string>('NEO4J_DATABASE'),
 });
@@ -133,7 +133,7 @@ async userExistsByName(name: string): Promise<boolean> {
 }
 
 
-async create(dto: CreateUserDto): Promise<UserDto> {
+async create(newUser: any): Promise<UserDto> {
   const session = this.driver.session({
     database: this.config.getOrThrow<string>('NEO4J_DATABASE'),
   });
@@ -143,12 +143,9 @@ async create(dto: CreateUserDto): Promise<UserDto> {
       const created = await tx.run(
         `
         MERGE (c:Counter {name: 'User'})
-        ON CREATE SET c.value = 0
-        SET c.value = c.value + 1
-        WITH c.value AS newId
 
         CREATE (a:User {
-          id: newId,
+          id: $id,
           name: $name,
           gender: $gender,
           age: $age,
@@ -162,11 +159,12 @@ async create(dto: CreateUserDto): Promise<UserDto> {
         RETURN a
         `,
         {
-          name: dto.name,
-          gender: dto.gender,
-          age: dto.age,
-          email: dto.email,
-          password: dto.password,
+          id: newUser.id,
+          name: newUser.name,
+          gender: newUser.gender,
+          age: newUser.age,
+          email: newUser.email,
+          password: newUser.password,
         },
       );
 
@@ -180,7 +178,7 @@ async create(dto: CreateUserDto): Promise<UserDto> {
 }
 
 async update(
-    id: number,
+    id: string,
     dto: UpdateUserDto,
   ): Promise<UserDto | null> {
     const session = this.driver.session({
@@ -216,7 +214,7 @@ async update(
   }
 
 
-async delete(id: number): Promise<boolean> {
+async delete(id: string): Promise<boolean> {
     const session = this.driver.session({
     database: this.config.getOrThrow<string>('NEO4J_DATABASE'),
   });
@@ -240,7 +238,7 @@ async delete(id: number): Promise<boolean> {
 
 private mapUser(properties: any): User {
   return {
-    id: this.toNumber(properties.id),
+    id: properties.id,
     name: properties.name,
     gender: properties.gender,
     age: this.toNumber(properties.age),
@@ -254,7 +252,7 @@ private mapUser(properties: any): User {
 
 private mapUserDto(properties: any): UserDto {
   return {
-    id: this.toNumber(properties.id),
+    id: properties.id,
     name: properties.name,
     gender: properties.gender,
     age: this.toNumber(properties.age),

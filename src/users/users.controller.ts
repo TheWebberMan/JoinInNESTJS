@@ -3,6 +3,9 @@ import { UsersService } from './users.service.js'
 import { CreateUserDto } from "./dto/create-user.dto.js"
 import { UpdateUserDto } from "./dto/update-user.dto.js"
 import { AuthGuard } from '../auth/guards/auth.guard.js';
+import { RolesGuard } from '../auth/guards/roles.guard.js'
+import { Roles } from '../auth/decorators/roles.decorators.js';
+import { UserRole } from '../common/enums/user-role.enum.js';
 
 @Controller('users')
 export class UsersController {
@@ -17,6 +20,14 @@ export class UsersController {
     findByID(@Param('id', ParseIntPipe) id: string) {
         return  this.usersService.findByID(id)
     }
+
+    @UseGuards(AuthGuard, RolesGuard) 
+    @Get('/reports/:id')
+    @Roles(UserRole.ADMIN)
+    getReports(@Param('id') id: string) {
+        return  this.usersService.getReports(id)
+    }
+
 
     @Patch(':id')
     update(@Param('id') id: string, @Body(ValidationPipe) userUpdateDto: UpdateUserDto) {

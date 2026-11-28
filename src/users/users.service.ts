@@ -26,6 +26,16 @@ constructor(
     return user;
   }
 
+  async getReports(id: string): Promise<number> {
+    const user = await this.usersRepository.findByID(id);
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    return user.reports
+  }
+
 
   async update(
     id: string,

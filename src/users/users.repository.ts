@@ -25,10 +25,6 @@ export class UsersRepository {
         RETURN a
       `);
       const node = result.records[0].get('a');
-
-console.log('Internal ID:', node.identity);
-console.log('Element ID:', node.elementId);
-console.log('Custom UUID:', node.properties.id);
       
 
       return result.records.map(record =>

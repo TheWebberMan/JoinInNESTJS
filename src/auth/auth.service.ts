@@ -8,7 +8,7 @@ import { JwtService } from "@nestjs/jwt"
 import * as bcrypt from 'bcrypt';
 import { randomUUID } from 'node:crypto';
 
-type AuthResult = { accesToken: string; id: number; email: string, name: string} // THIS PART IS RETURNED WHEN THE USER LOGS IN
+type AuthResult = { accesToken: string; id: string; email: string, name: string} // THIS PART IS RETURNED WHEN THE USER LOGS IN
 
 @Injectable()
 export class AuthService {
@@ -45,7 +45,8 @@ async signIn(dto: LoginAuthDto): Promise<AuthResult>{
   const tokenPayload ={ // THIS PART IS SAVED IN THE JWT
     sub: user.id,
     name: user.name,
-    email:user.email
+    email: user.email,
+    role: user.role
   }
 
   const accesToken = await this.jwtService.signAsync(tokenPayload)
@@ -71,7 +72,7 @@ async create(dto: CreateUserDto): Promise<UserDto> {
   
   const newUser = {
         ...dto,
-        id: randomUUID().replaceAll('-', ''),
+        id: randomUUID(),
         password: hashedPassword
     };
 

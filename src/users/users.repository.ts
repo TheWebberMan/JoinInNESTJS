@@ -24,6 +24,12 @@ export class UsersRepository {
         MATCH (a:User)
         RETURN a
       `);
+      const node = result.records[0].get('a');
+
+console.log('Internal ID:', node.identity);
+console.log('Element ID:', node.elementId);
+console.log('Custom UUID:', node.properties.id);
+      
 
       return result.records.map(record =>
         this.mapUser(record.get('a').properties),
@@ -148,6 +154,7 @@ async create(newUser: any): Promise<UserDto> {
           id: $id,
           name: $name,
           gender: $gender,
+          role: 'USER',
           age: $age,
           email: $email,
           profile_standing: 'OKAY',
@@ -241,6 +248,7 @@ private mapUser(properties: any): User {
     id: properties.id,
     name: properties.name,
     gender: properties.gender,
+    role: properties.role,
     age: this.toNumber(properties.age),
     email: properties.email,
     profile_standing: properties.profile_standing,
@@ -255,6 +263,7 @@ private mapUserDto(properties: any): UserDto {
     id: properties.id,
     name: properties.name,
     gender: properties.gender,
+    role: properties.role,
     age: this.toNumber(properties.age),
     email: properties.email,
   };

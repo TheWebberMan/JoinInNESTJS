@@ -1,13 +1,13 @@
 import { IsBoolean , IsNumber, IsNotEmpty, IsString, IsInt, IsEnum, Min, IsDate } from "class-validator"
+import { Gender } from '../../common/enums/gender.enum.js';
 
 export class CreateUserDto {
-  @IsString()
   @IsNotEmpty()
   name: string;
-  @IsEnum(["MALE", "FEMALE","OTHER"], {
+  @IsEnum([Gender], {
         message: "Valid gender required"
     })
-  gender: "MALE" | "FEMALE" | "OTHER";
+  gender: Gender;
   @IsInt()
   age: number;
   email: string;

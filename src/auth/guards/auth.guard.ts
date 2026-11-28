@@ -19,7 +19,8 @@ export class AuthGuard implements CanActivate {
             request.user = {
                 id: tokenPayload.sub,
                 name: tokenPayload.name,
-                email: tokenPayload.email
+                email: tokenPayload.email,
+                role: tokenPayload.role
             }
             return true
         } catch (error) {

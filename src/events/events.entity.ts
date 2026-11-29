@@ -9,3 +9,10 @@ export class Event {
     date: string;     
     address: string;
 }
+
+
+export class Participation {
+    userId: number;
+    eventId: number;
+    joinedAt: string;
+}

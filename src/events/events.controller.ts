@@ -1,7 +1,8 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param, ParseIntPipe, UsePipes, ValidationPipe } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Body, Param, ParseIntPipe, UsePipes, ValidationPipe, UseGuards, Request } from '@nestjs/common';
 import { EventsService } from './events.service.js';
 import { CreateEventDto } from './dto/create-event.dto.js';
 import { UpdateEventDto } from './dto/update-event.dto.js';
+import { AuthGuard } from '../auth/guards/auth.guard.js';
 
 @UsePipes(new ValidationPipe({ whitelist: true }))
 @Controller('events')
@@ -27,5 +28,12 @@ export class EventsController {
     @Delete(':id')
     remove(@Param('id', ParseIntPipe) id: number){
         return this.eventsService.remove(id)
+    }
+
+  
+    @UseGuards(AuthGuard)
+    @Post(':id/participants')
+    participate(@Param('id', ParseIntPipe) id: number, @Request() request: any){
+        return this.eventsService.participate(id, request.user.id)
     }
 }

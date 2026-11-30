@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import neo4j, { Driver } from 'neo4j-driver';
-import { Event } from './events.entity.js';
+import { Event, Participation } from './events.entity.js';
 import { CreateEventDto } from './dto/create-event.dto.js';
 import { UpdateEventDto } from './dto/update-event.dto.js';
 
@@ -134,6 +134,41 @@ async remove(id: number): Promise<Event | null> {
     });
 
     return result ? this.mapEvent(result) : null;
+  } finally {
+    await session.close();
+  }
+}
+
+async participate(eventId: number, userId: number): Promise<Participation | null> {
+  const session = this.driver.session({
+    database: this.config.getOrThrow<string>('NEO4J_DATABASE'),
+  });
+
+  try {
+    const result = await session.executeWrite(async (tx) => {
+      const joined = await tx.run(
+        `
+        MATCH (u:User {id: $userId}), (e:Event {id: $eventId})
+        MERGE (u)-[r:PARTICIPATES_IN]->(e)
+        ON CREATE SET r.joinedAt = datetime()
+        RETURN u.id AS userId, e.id AS eventId, r.joinedAt AS joinedAt
+        `,
+        {
+          userId: neo4j.int(userId),
+          eventId: neo4j.int(eventId),
+        },
+      );
+
+      return joined.records[0] ?? null;
+    });
+
+    if (!result) return null;
+
+    return {
+      userId: result.get('userId').toNumber(),
+      eventId: result.get('eventId').toNumber(),
+      joinedAt: result.get('joinedAt').toString(),
+    };
   } finally {
     await session.close();
   }

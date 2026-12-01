@@ -5,6 +5,8 @@ import { CreateUserDto } from './dto/create-user.dto.js';
 import { UpdateUserDto } from './dto/update-user.dto.js';
 import { UserDto } from './dto/user.dto.js';
 import { StringDecoder } from 'string_decoder';
+import { UserRole } from '../common/enums/user-role.enum.js';
+import { ProfileStanding } from '../common/enums/profile-standing.enum.js';
 
 @Injectable()
 export class UsersService {
@@ -12,18 +14,20 @@ constructor(
     private readonly usersRepository: UsersRepository,
   ) {}
 
-  async findAll(): Promise<User[]> {
-    return this.usersRepository.findAll();
+  async findAll(): Promise<UserDto[]> {
+    const users = await this.usersRepository.findAll();
+
+    return users.map((user) => this.mapUserDto(user));
   }
 
-  async findByID(id: string): Promise<User> {
+  async findByID(id: string): Promise<UserDto> {
     const user = await this.usersRepository.findByID(id);
 
     if (!user) {
       throw new NotFoundException('User not found');
     }
 
-    return user;
+    return this.mapUserDto(user);
   }
 
   async getReports(id: string): Promise<number> {
@@ -34,6 +38,36 @@ constructor(
     }
 
     return user.reports
+  }
+
+  async banUser(id: string): Promise<UserDto> {
+    const user = await this.usersRepository.banUser(id);
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    return this.mapUserDto(user)
+  }
+
+  async getStatus(id: string): Promise<string> {
+    const user = await this.usersRepository.findByID(id);
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    return user.profile_standing
+  }
+
+  async makeAdmin(id: string): Promise<UserDto> {
+    const user = await this.usersRepository.makeAdmin(id);
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    return this.mapUserDto(user);
   }
 
 
@@ -49,7 +83,7 @@ constructor(
       );
     }
 
-    return user
+    return this.mapUserDto(user)
   }
 
   async delete(id: string): Promise<void> {
@@ -61,6 +95,18 @@ constructor(
       );
     }
   }
+
+  private mapUserDto(user: User): UserDto {
+  return {
+    id: user.id,
+    name: user.name,
+    gender: user.gender,
+    role: user.role,
+    age: user.age,
+    email: user.email,
+    profile_standing: user.profile_standing,
+  };
+}
 
 
 }

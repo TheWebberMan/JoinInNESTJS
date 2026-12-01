@@ -17,7 +17,7 @@ export class UsersController {
         return this.usersService.findAll()
     }
     @Get(':id')
-    findByID(@Param('id', ParseIntPipe) id: string) {
+    findByID(@Param('id') id: string) {
         return  this.usersService.findByID(id)
     }
 
@@ -26,6 +26,20 @@ export class UsersController {
     @Roles(UserRole.ADMIN)
     getReports(@Param('id') id: string) {
         return  this.usersService.getReports(id)
+    }
+
+    @UseGuards(AuthGuard, RolesGuard) 
+    @Get('/ban/:id')
+    @Roles(UserRole.ADMIN)
+    banUser(@Param('id') id: string) {
+        return  this.usersService.banUser(id)
+    }
+
+    @UseGuards(AuthGuard, RolesGuard) 
+    @Get('/admins/:id')
+    @Roles(UserRole.ADMIN)
+    makeAdmin(@Param('id') id: string) {
+        return  this.usersService.makeAdmin(id)
     }
 
 

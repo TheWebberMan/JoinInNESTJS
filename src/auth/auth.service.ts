@@ -1,4 +1,4 @@
-import { Injectable, ConflictException, UnauthorizedException } from '@nestjs/common';
+import { Injectable, ConflictException, UnauthorizedException, ForbiddenException } from '@nestjs/common';
 import { UsersRepository } from '../users/users.repository.js';
 import { User } from '../users/users.entity.js';
 import { CreateUserDto } from '../users/dto/create-user.dto.js';
@@ -7,6 +7,7 @@ import { LoginAuthDto } from "./dto/login-auth.dto.js"
 import { JwtService } from "@nestjs/jwt"
 import * as bcrypt from 'bcrypt';
 import { randomUUID } from 'node:crypto';
+import { ProfileStanding } from '../common/enums/profile-standing.enum.js';
 
 type AuthResult = { accesToken: string; id: string; email: string, name: string} // THIS PART IS RETURNED WHEN THE USER LOGS IN
 
@@ -22,6 +23,10 @@ async authenticate(dto: LoginAuthDto): Promise<AuthResult> {
   const user = await this.usersRepository.findByEmail(dto.email)
   if (!user) {
     throw new UnauthorizedException('Invalid email or password');
+  }
+
+  if (user.profile_standing === ProfileStanding.BANNED) {
+    throw new ForbiddenException('Your account has been banned');
   }
 
   const isPasswordValid = await bcrypt.compare(

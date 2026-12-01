@@ -5,6 +5,8 @@ import { User } from './users.entity.js';
 import { CreateUserDto } from './dto/create-user.dto.js';
 import { UpdateUserDto } from './dto/update-user.dto.js';
 import { UserDto } from './dto/user.dto.js';
+import { UserRole } from '../common/enums/user-role.enum.js';
+import { ProfileStanding } from '../common/enums/profile-standing.enum.js';
 
 @Injectable()
 export class UsersRepository {
@@ -174,7 +176,7 @@ async create(newUser: any): Promise<UserDto> {
       return created.records[0].get('a').properties;
     });
 
-    return this.mapUserDto(result);
+    return this.mapUser(result);
   } finally {
     await session.close();
   }
@@ -183,7 +185,7 @@ async create(newUser: any): Promise<UserDto> {
 async update(
     id: string,
     dto: UpdateUserDto,
-  ): Promise<UserDto | null> {
+  ): Promise<User | null> {
     const session = this.driver.session({
     database: this.config.getOrThrow<string>('NEO4J_DATABASE'),
   });
@@ -208,7 +210,7 @@ async update(
         return null;
       }
 
-      return this.mapUserDto(
+      return this.mapUser(
         result.records[0].get('a').properties,
       );
     } finally {
@@ -216,6 +218,63 @@ async update(
     }
   }
 
+  async makeAdmin(id: string): Promise<User | null> {
+  const session = this.driver.session({
+    database: this.config.getOrThrow<string>('NEO4J_DATABASE'),
+  });
+
+  try {
+    const result = await session.run(
+      `
+      MATCH (a:User {id: $id})
+      SET a.role = $role
+      RETURN a
+      `,
+      { id, role: UserRole.ADMIN },
+    );
+
+    if (result.records.length === 0) {
+      return null;
+    }
+
+    return this.mapUser(result.records[0].get('a').properties);
+  } finally {
+    await session.close();
+  }
+}
+
+async banUser(id: string): Promise<User | null> {
+  const session = this.driver.session({
+    database: this.config.getOrThrow<string>('NEO4J_DATABASE'),
+  });
+
+  try {
+    const result = await session.run(
+      `
+      MATCH (a:User {id: $id})
+      SET a.profile_standing =
+        CASE
+          WHEN a.profile_standing = $banned THEN $okay
+          ELSE $banned
+        END
+      RETURN a
+      `,
+      {
+        id,
+        banned: ProfileStanding.BANNED,
+        okay: ProfileStanding.OKAY,
+      },
+    );
+
+    if (result.records.length === 0) {
+      return null;
+    }
+
+    return this.mapUser(result.records[0].get('a').properties);
+  } finally {
+    await session.close();
+  }
+}
 
 async delete(id: string): Promise<boolean> {
     const session = this.driver.session({
@@ -254,16 +313,6 @@ private mapUser(properties: any): User {
   };
 }
 
-private mapUserDto(properties: any): UserDto {
-  return {
-    id: properties.id,
-    name: properties.name,
-    gender: properties.gender,
-    role: properties.role,
-    age: this.toNumber(properties.age),
-    email: properties.email,
-  };
-}
 
 private toNumber(value: any): number {
   if (value === undefined || value === null) {

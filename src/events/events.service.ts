@@ -2,7 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { CreateEventDto } from './dto/create-event.dto.js';
 import { UpdateEventDto } from './dto/update-event.dto.js';
 import { EventsRepository } from './events.repository.js';
-import { Event, Participation } from './events.entity.js';
+import { Event, Participant, Participation } from './events.entity.js';
 
 @Injectable()
 export class EventsService {
@@ -14,8 +14,12 @@ constructor(
     return this.eventsRepository.findAll();
   }
 
-   async create(dto: CreateEventDto): Promise<Event> {
-    return this.eventsRepository.create(dto);
+  async create(dto: CreateEventDto, hostId: number): Promise<Event> {
+    const event = await this.eventsRepository.create(dto, hostId);
+    if (!event) {
+      throw new NotFoundException(`User with id ${hostId} not found`);
+    }
+    return event;
   }
 
   async update(id: number, dto: UpdateEventDto): Promise<Event> {
@@ -42,5 +46,11 @@ constructor(
     return participation;
   }
 
-
+  async findParticipants(eventId: number): Promise<Participant[]> {
+    const participants = await this.eventsRepository.findParticipants(eventId);
+    if (!participants) {
+      throw new NotFoundException(`Event with id ${eventId} not found`);
+    }
+    return participants;
+  }
 }

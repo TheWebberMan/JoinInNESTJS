@@ -1,9 +1,18 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import neo4j, { Driver } from 'neo4j-driver';
-import { Event, Participation } from './events.entity.js';
+import neo4j, { Driver, Record as Neo4jRecord } from 'neo4j-driver';
+import { Event, Participant, Participation } from './events.entity.js';
 import { CreateEventDto } from './dto/create-event.dto.js';
 import { UpdateEventDto } from './dto/update-event.dto.js';
+
+// Shared end of every query that returns events:
+// the event node, its host (from the HOSTS edge) and the number of participants.
+const EVENT_RETURN = `
+  OPTIONAL MATCH (h:User)-[:HOSTS]->(e)
+  RETURN e,
+         h { .id, .name } AS host,
+         COUNT { (:User)-[:PARTICIPATES_IN]->(e) } AS participantCount
+`;
 
 @Injectable()
 export class EventsRepository {
@@ -20,64 +29,67 @@ export class EventsRepository {
 
     try {
       const result = await session.run(`
-        MATCH (a:Event)
-        RETURN a
+        MATCH (e:Event)
+        ${EVENT_RETURN}
       `);
 
-      return result.records.map(record =>
-        this.mapEvent(record.get('a').properties),
-      );
+      return result.records.map(record => this.mapEventRecord(record));
     } finally {
       await session.close();
     }
 }
 
 
-async create(dto: CreateEventDto): Promise<Event> {
+async create(dto: CreateEventDto, hostId: number): Promise<Event | null> {
   const session = this.driver.session({
     database: this.config.getOrThrow<string>('NEO4J_DATABASE'),
   });
 
   try {
+    // One transaction: the event and its HOSTS edge are created together, or not at all.
     const result = await session.executeWrite(async (tx) => {
       const created = await tx.run(
         `
+        MATCH (u:User {id: $hostId})
+
         MERGE (c:Counter {name: 'Event'})
         ON CREATE SET c.value = 0
         SET c.value = c.value + 1
-        WITH c.value AS newId
+        WITH u, c.value AS newId
 
-        CREATE (a:Event {
+        CREATE (e:Event {
           id: newId,
           title: $title,
           description: $description,
-          tag: $tag,
+          tags: $tags,
           image: $image,
           lat: $lat,
           long: $long,
-          host: $host,
           date: $date,
           address: $address
         })
-        RETURN a
+        CREATE (u)-[:HOSTS]->(e)
+
+        WITH e
+        ${EVENT_RETURN}
         `,
         {
+          hostId: neo4j.int(hostId),
           title: dto.title,
           description: dto.description,
-          tag: dto.tag,
+          tags: dto.tags,
           image: dto.image,
           lat: dto.lat,
           long: dto.long,
-          host: dto.host,
           date: dto.date,
           address: dto.address,
         },
       );
 
-      return created.records[0].get('a').properties;
+      return created.records[0] ?? null; // null = host user not found
     });
 
-    return this.mapEvent(result);
+    return result ? this.mapEventRecord(result) : null;
   } finally {
     await session.close();
   }
@@ -92,9 +104,10 @@ async update(id: number, dto: UpdateEventDto): Promise<Event | null> {
     const result = await session.executeWrite(async (tx) => {
       const updated = await tx.run(
         `
-        MATCH (a:Event {id: $id})
-        SET a += $changes
-        RETURN a
+        MATCH (e:Event {id: $id})
+        SET e += $changes
+        WITH e
+        ${EVENT_RETURN}
         `,
         {
           id: neo4j.int(id),   // ids are stored as Neo4j integers
@@ -102,10 +115,10 @@ async update(id: number, dto: UpdateEventDto): Promise<Event | null> {
         },
       );
 
-      return updated.records[0]?.get('a').properties ?? null;
+      return updated.records[0] ?? null;
     });
 
-    return result ? this.mapEvent(result) : null;
+    return result ? this.mapEventRecord(result) : null;
   } finally {
     await session.close();
   }
@@ -120,20 +133,22 @@ async remove(id: number): Promise<Event | null> {
     const result = await session.executeWrite(async (tx) => {
       const deleted = await tx.run(
         `
-        MATCH (a:Event {id: $id})
-        WITH a, properties(a) AS props
-        DETACH DELETE a
-        RETURN props
+        MATCH (e:Event {id: $id})
+        OPTIONAL MATCH (h:User)-[:HOSTS]->(e)
+        WITH e, properties(e) AS props, h { .id, .name } AS host,
+             COUNT { (:User)-[:PARTICIPATES_IN]->(e) } AS participantCount
+        DETACH DELETE e
+        RETURN props AS e, host, participantCount
         `,
         {
           id: neo4j.int(id),
         },
       );
 
-      return deleted.records[0]?.get('props') ?? null;
+      return deleted.records[0] ?? null;
     });
 
-    return result ? this.mapEvent(result) : null;
+    return result ? this.mapEventRecord(result) : null;
   } finally {
     await session.close();
   }
@@ -174,12 +189,53 @@ async participate(eventId: number, userId: number): Promise<Participation | null
   }
 }
 
-private mapEvent(properties: any): Event {
+// Admin only: full names of everyone participating in an event.
+// Returns null if the event does not exist, [] if it has no participants.
+async findParticipants(eventId: number): Promise<Participant[] | null> {
+  const session = this.driver.session({
+    database: this.config.getOrThrow<string>('NEO4J_DATABASE'),
+  });
+
+  try {
+    const result = await session.run(
+      `
+      MATCH (e:Event {id: $eventId})
+      OPTIONAL MATCH (u:User)-[r:PARTICIPATES_IN]->(e)
+      WITH u, r
+      ORDER BY r.joinedAt
+      RETURN collect(CASE WHEN u IS NULL THEN null
+                     ELSE { id: u.id, name: u.name, joinedAt: r.joinedAt } END) AS participants
+      `,
+      { eventId: neo4j.int(eventId) },
+    );
+
+    if (result.records.length === 0) return null;
+
+    return result.records[0].get('participants').map((p: any) => ({
+      id: p.id.toNumber(),
+      name: p.name,
+      joinedAt: p.joinedAt.toString(),
+    }));
+  } finally {
+    await session.close();
+  }
+}
+
+// Turns one result row (e, host, participantCount) into the Event JSON.
+private mapEventRecord(record: Neo4jRecord): Event {
+    const node = record.get('e');
+    const properties = node.properties ?? node; // node from MATCH, or plain map from remove()
+    const host = record.get('host');
+
     return {
       ...properties,
-      id: properties.id?.toNumber?.() ?? properties.id,
+      id: this.toNumber(properties.id),
+      host: host ? { id: this.toNumber(host.id), name: host.name } : null,
+      participantCount: this.toNumber(record.get('participantCount')),
     };
   }
 
-    
+private toNumber(value: any): number {
+    return typeof value === 'number' ? value : value?.toNumber?.() ?? 0;
+  }
 }

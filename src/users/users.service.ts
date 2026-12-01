@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { UsersRepository } from './users.repository.js';
 import { User } from './users.entity.js';
 import { CreateUserDto } from './dto/create-user.dto.js';
@@ -7,6 +7,8 @@ import { UserDto } from './dto/user.dto.js';
 import { StringDecoder } from 'string_decoder';
 import { UserRole } from '../common/enums/user-role.enum.js';
 import { ProfileStanding } from '../common/enums/profile-standing.enum.js';
+import * as bcrypt from 'bcrypt';
+import { randomUUID } from 'node:crypto';
 
 @Injectable()
 export class UsersService {
@@ -71,28 +73,46 @@ constructor(
   }
 
 
-  async update(
-    id: string,
-    dto: UpdateUserDto,
-  ): Promise<UserDto> {
-    const user = await this.usersRepository.update(id, dto);
+  async update(id: string, dto: UpdateUserDto, loggedInUserId: string): Promise<UserDto> {
+    const salt = bcrypt.genSaltSync()
+    const hashedPassword = bcrypt.hashSync(dto.password, salt)
+    dto.password = hashedPassword
+    
+    const updatedUser = {
+          ...dto,
+          password: hashedPassword
+      };
 
+    const user = await this.usersRepository.update(id, updatedUser);
     if (!user) {
       throw new NotFoundException(
         `User with ID ${id} not found`,
       );
     }
 
+    if (id !== loggedInUserId) {
+    throw new ForbiddenException(
+      'You can only update your own account',
+    );
+  }
+
     return this.mapUserDto(user)
   }
 
-  async delete(id: string): Promise<void> {
+  async delete(id: string, loggedInUserId: string): Promise<void> {
+    if (id !== loggedInUserId) {
+    throw new ForbiddenException(
+      'You can only update your own account',
+    );
+  }
+
     const deleted = await this.usersRepository.delete(id);
 
     if (!deleted) {
       throw new NotFoundException(
         `User with ID ${id} not found`,
       );
+      
     }
   }
 

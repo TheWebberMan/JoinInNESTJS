@@ -6,16 +6,20 @@ import { AuthGuard } from '../auth/guards/auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js'
 import { Roles } from '../auth/decorators/roles.decorators.js';
 import { UserRole } from '../common/enums/user-role.enum.js';
+import { log } from 'console';
 
 @Controller('users')
 export class UsersController {
 
     constructor(private readonly usersService: UsersService) {}
 
+    @UseGuards(AuthGuard) 
     @Get()
     findAll() {
         return this.usersService.findAll()
     }
+
+    @UseGuards(AuthGuard)
     @Get(':id')
     findByID(@Param('id') id: string) {
         return  this.usersService.findByID(id)
@@ -42,14 +46,17 @@ export class UsersController {
         return  this.usersService.makeAdmin(id)
     }
 
-
+    @UseGuards(AuthGuard) 
     @Patch(':id')
-    update(@Param('id') id: string, @Body(ValidationPipe) userUpdateDto: UpdateUserDto) {
-        return  this.usersService.update(id, userUpdateDto)
+    update(@Param('id') id: string, @Request() request: any, @Body(ValidationPipe) userUpdateDto: UpdateUserDto) {
+        const loggedInUserId = request.user.id
+        return  this.usersService.update(id, userUpdateDto, loggedInUserId)
     }
 
+    @UseGuards(AuthGuard) 
     @Delete(':id')
-    delete(@Param('id') id: string) {
-        return  this.usersService.delete(id)
+    delete(@Param('id') id: string, @Request() request: any,) {
+        const loggedInUserId = request.user.id
+        return  this.usersService.delete(id, loggedInUserId)
     }
 }

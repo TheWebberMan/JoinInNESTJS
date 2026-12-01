@@ -4,7 +4,7 @@ import { Gender } from '../../common/enums/gender.enum.js';
 export class CreateUserDto {
   @IsNotEmpty()
   name: string;
-  @IsEnum([Gender], {
+  @IsEnum(Gender, {
         message: "Valid gender required"
     })
   gender: Gender;

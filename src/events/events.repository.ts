@@ -139,7 +139,7 @@ async remove(id: number): Promise<Event | null> {
   }
 }
 
-async participate(eventId: number, userId: number): Promise<Participation | null> {
+async participate(eventId: number, userId: String): Promise<Participation | null> {
   const session = this.driver.session({
     database: this.config.getOrThrow<string>('NEO4J_DATABASE'),
   });
@@ -154,7 +154,7 @@ async participate(eventId: number, userId: number): Promise<Participation | null
         RETURN u.id AS userId, e.id AS eventId, r.joinedAt AS joinedAt
         `,
         {
-          userId: neo4j.int(userId),
+          userId: userId,
           eventId: neo4j.int(eventId),
         },
       );
@@ -165,7 +165,7 @@ async participate(eventId: number, userId: number): Promise<Participation | null
     if (!result) return null;
 
     return {
-      userId: result.get('userId').toNumber(),
+      userId: result.get('userId'),
       eventId: result.get('eventId').toNumber(),
       joinedAt: result.get('joinedAt').toString(),
     };

@@ -15,16 +15,19 @@ export class EventsController {
         return this.eventsService.findAll()
     }
 
+    @UseGuards(AuthGuard)
     @Post()
     create(@Body() createEventDto: CreateEventDto){
         return this.eventsService.create(createEventDto)
     }
 
+    @UseGuards(AuthGuard) //TODO - CHECK IF THE HOST IS LOGGED IN
     @Patch(':id')
     update(@Param('id', ParseIntPipe) id: number, @Body() updateEventDto: UpdateEventDto){
         return this.eventsService.update(id, updateEventDto)
     }
 
+    @UseGuards(AuthGuard) //TODO - CHECK IF THE HOST IS LOGGED IN
     @Delete(':id')
     remove(@Param('id', ParseIntPipe) id: number){
         return this.eventsService.remove(id)

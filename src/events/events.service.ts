@@ -34,7 +34,7 @@ constructor(
     return event;
   }
 
-  async participate(eventId: number, userId: number): Promise<Participation> {
+  async participate(eventId: number, userId: String): Promise<Participation> {
     const participation = await this.eventsRepository.participate(eventId, userId);
     if (!participation) {
       throw new NotFoundException(`Event with id ${eventId} or user with id ${userId} not found`);

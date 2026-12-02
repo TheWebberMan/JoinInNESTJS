@@ -1,5 +1,7 @@
-import { IsString, IsNotEmpty, IsLatitude, IsLongitude } from "class-validator";
+import { IsString, IsNotEmpty, IsLatitude, IsLongitude, IsArray, ArrayNotEmpty, IsIn } from "class-validator";
+import { EVENT_TAGS, type EventTag } from "../event-tags.js";
 
+// No "host" field: the host is always the logged-in user (the HOSTS edge).
 export class CreateEventDto {
     @IsString()
     @IsNotEmpty()
@@ -7,9 +9,10 @@ export class CreateEventDto {
     @IsString()
     @IsNotEmpty()
     description: string;
-    @IsString()
-    @IsNotEmpty()
-    tag: string;
+    @IsArray()
+    @ArrayNotEmpty()
+    @IsIn(EVENT_TAGS, { each: true })
+    tags: EventTag[];
     @IsString()
     @IsNotEmpty()
     image: string;
@@ -17,9 +20,6 @@ export class CreateEventDto {
     lat: number;
     @IsLongitude()
     long: number;
-    @IsString()
-    @IsNotEmpty()
-    host: string;
     @IsString()
     @IsNotEmpty()
     date: string;

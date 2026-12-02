@@ -8,14 +8,17 @@ import { UserDto } from './dto/user.dto.js';
 import { UserRole } from '../common/enums/user-role.enum.js';
 import { ProfileStanding } from '../common/enums/profile-standing.enum.js';
 
+// Al kommunikation med Neo4j om brugere sker her (Cypher-queries)
 @Injectable()
 export class UsersRepository {
   constructor(
+    // Den fælles driver fra Neo4jModule
     @Inject('NEO4J_DRIVER')
     private readonly driver: Driver,
     private readonly config: ConfigService,
   ) {}
 
+  // Mønstret i alle metoder: åbn en session, kør query, luk sessionen i finally (også ved fejl)
   async findAll(): Promise<User[]> {
     const session = this.driver.session({
   database: this.config.getOrThrow<string>('NEO4J_DATABASE'),
@@ -29,6 +32,7 @@ export class UsersRepository {
       const node = result.records[0].get('a');
       
 
+      // .properties er nodens felter (id, name, email osv.)
       return result.records.map(record =>
         this.mapUser(record.get('a').properties),
       );
@@ -37,6 +41,7 @@ export class UsersRepository {
     }
 }
 
+// Returnerer null hvis brugeren ikke findes
 async findByID(id: string): Promise<User | null> {
     const session = this.driver.session({
   database: this.config.getOrThrow<string>('NEO4J_DATABASE'),
@@ -63,6 +68,7 @@ async findByID(id: string): Promise<User | null> {
     }
   }
 
+  // Bruges ved login. executeRead = en læse-transaktion.
   async findByEmail(email: string): Promise<User | null> {
   const session = this.driver.session({
     database: this.config.getOrThrow<string>('NEO4J_DATABASE'),
@@ -90,6 +96,7 @@ async findByID(id: string): Promise<User | null> {
   }
 }
 
+  // Bruges ved signup til at tjekke at emailen ikke allerede er taget
   async userExistsByEmail(email: string): Promise<boolean> {
   const session = this.driver.session({
     database: this.config.getOrThrow<string>('NEO4J_DATABASE'),
@@ -113,6 +120,7 @@ async findByID(id: string): Promise<User | null> {
   }
 }
 
+// Bruges ved signup til at tjekke at brugernavnet ikke allerede er taget
 async userExistsByName(name: string): Promise<boolean> {
   const session = this.driver.session({
     database: this.config.getOrThrow<string>('NEO4J_DATABASE'),
@@ -137,12 +145,15 @@ async userExistsByName(name: string): Promise<boolean> {
 }
 
 
+// Opretter User-noden. role, profile_standing, created_at og reports
+// får standardværdier her i queryen og kommer ikke fra klienten.
 async create(newUser: any): Promise<UserDto> {
   const session = this.driver.session({
     database: this.config.getOrThrow<string>('NEO4J_DATABASE'),
   });
 
   try {
+    // executeWrite = en skrive-transaktion
     const result = await session.executeWrite(async (tx) => {
       const created = await tx.run(
         `
@@ -191,12 +202,14 @@ async update(
   });
 
     try {
+      // Fjerner felter der ikke er sendt med (undefined), så de ikke overskrives
       const properties = Object.fromEntries(
         Object.entries(dto).filter(
           ([, value]) => value !== undefined,
         ),
       );
 
+      // SET a += $properties: opdaterer kun de givne felter, resten bevares
       const result = await session.run(
         `
         MATCH (a:User {id: $id})
@@ -218,6 +231,7 @@ async update(
     }
   }
 
+  // Sætter brugerens rolle til ADMIN. Returnerer null hvis brugeren ikke findes.
   async makeAdmin(id: string): Promise<User | null> {
   const session = this.driver.session({
     database: this.config.getOrThrow<string>('NEO4J_DATABASE'),
@@ -243,12 +257,14 @@ async update(
   }
 }
 
+// Ban/unban: skifter profile_standing mellem BANNED og OKAY
 async banUser(id: string): Promise<User | null> {
   const session = this.driver.session({
     database: this.config.getOrThrow<string>('NEO4J_DATABASE'),
   });
 
   try {
+    // CASE i Cypher virker som if/else: er brugeren bannet, bliver den OKAY, ellers BANNED
     const result = await session.run(
       `
       MATCH (a:User {id: $id})
@@ -276,12 +292,14 @@ async banUser(id: string): Promise<User | null> {
   }
 }
 
+// Returnerer true hvis brugeren blev slettet, false hvis den ikke fandtes
 async delete(id: string): Promise<boolean> {
     const session = this.driver.session({
     database: this.config.getOrThrow<string>('NEO4J_DATABASE'),
   });
 
     try {
+      // DETACH DELETE sletter noden og alle dens kanter (HOSTS, PARTICIPATES_IN)
       const result = await session.run(
         `
         MATCH (a:User {id: $id})
@@ -298,6 +316,7 @@ async delete(id: string): Promise<boolean> {
     }
   }
 
+// Laver nodens properties om til et User-objekt (inkl. password, kun til intern brug)
 private mapUser(properties: any): User {
   return {
     id: properties.id,
@@ -314,6 +333,7 @@ private mapUser(properties: any): User {
 }
 
 
+// Neo4j returnerer heltal som sin egen Integer-type. Her laves de om til almindelige JS-tal.
 private toNumber(value: any): number {
   if (value === undefined || value === null) {
     return 0;

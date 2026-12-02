@@ -7,30 +7,36 @@ import { RolesGuard } from '../auth/guards/roles.guard.js';
 import { Roles } from '../auth/decorators/roles.decorators.js';
 import { UserRole } from '../common/enums/user-role.enum.js';
 
+// Validering for hele controlleren. whitelist: true fjerner felter
+// i body'en som ikke står i DTO'en.
 @UsePipes(new ValidationPipe({ whitelist: true }))
 @Controller('events')
 export class EventsController {
 
     constructor(private readonly eventsService: EventsService) {}
 
+    // GET /events: alle events (åben for alle)
     @Get()
     findAll() {
         return this.eventsService.findAll()
     }
 
     // The logged-in user becomes the host (HOSTS edge)
+    // POST /events: kræver login. request.user.id kommer fra JWT'en via AuthGuard.
     @UseGuards(AuthGuard)
     @Post()
     create(@Body() createEventDto: CreateEventDto, @Request() request: any){
         return this.eventsService.create(createEventDto, request.user.id)
     }
 
+    // PATCH /events/:id: kræver login. ParseIntPipe laver ":id" om fra tekst til tal (400 hvis det ikke er et tal)
     @UseGuards(AuthGuard) //TODO - CHECK IF THE HOST IS LOGGED IN
     @Patch(':id')
     update(@Param('id', ParseIntPipe) id: number, @Body() updateEventDto: UpdateEventDto){
         return this.eventsService.update(id, updateEventDto)
     }
 
+    // DELETE /events/:id: kræver login
     @UseGuards(AuthGuard) //TODO - CHECK IF THE HOST IS LOGGED IN
     @Delete(':id')
     remove(@Param('id', ParseIntPipe) id: number){
@@ -38,6 +44,7 @@ export class EventsController {
     }
 
 
+    // POST /events/:id/participate: den indloggede bruger tilmelder sig eventet
     @UseGuards(AuthGuard)
     @Post(':id/participate')
     participate(@Param('id', ParseIntPipe) id: number, @Request() request: any){
@@ -45,6 +52,7 @@ export class EventsController {
     }
 
     // Admin only: full names of the participants
+    // GET /events/:id/participants: AuthGuard tjekker login, RolesGuard tjekker ADMIN
     @UseGuards(AuthGuard, RolesGuard)
     @Roles(UserRole.ADMIN)
     @Get(':id/participants')

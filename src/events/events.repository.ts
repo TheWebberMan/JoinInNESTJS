@@ -7,6 +7,9 @@ import { UpdateEventDto } from './dto/update-event.dto.js';
 
 // Shared end of every query that returns events:
 // the event node, its host (from the HOSTS edge) and the number of participants.
+// OPTIONAL MATCH: eventet returneres også selvom det ikke har en vært.
+// h { .id, .name }: map projection, tager kun id og name fra værten.
+// COUNT { ... }: tæller hvor mange brugere der har en PARTICIPATES_IN-kant til eventet.
 const EVENT_RETURN = `
   OPTIONAL MATCH (h:User)-[:HOSTS]->(e)
   RETURN e,
@@ -14,14 +17,17 @@ const EVENT_RETURN = `
          COUNT { (:User)-[:PARTICIPATES_IN]->(e) } AS participantCount
 `;
 
+// Al kommunikation med Neo4j om events sker her (Cypher-queries)
 @Injectable()
 export class EventsRepository {
   constructor(
+    // Den fælles driver fra Neo4jModule
     @Inject('NEO4J_DRIVER')
     private readonly driver: Driver,
     private readonly config: ConfigService,
   ) {}
 
+  // Mønstret i alle metoder: åbn en session, kør query, luk sessionen i finally (også ved fejl)
   async findAll(): Promise<Event[]> {
     const session = this.driver.session({
   database: this.config.getOrThrow<string>('NEO4J_DATABASE'),
@@ -33,6 +39,7 @@ export class EventsRepository {
         ${EVENT_RETURN}
       `);
 
+      // Hver række (record) laves om til et Event-objekt
       return result.records.map(record => this.mapEventRecord(record));
     } finally {
       await session.close();
@@ -49,6 +56,10 @@ async create(dto: CreateEventDto, hostId: string): Promise<Event | null> {
     // One transaction: the event and its HOSTS edge are created together, or not at all.
     const result = await session.executeWrite(async (tx) => {
       const created = await tx.run(
+        // 1. Find værten. Findes brugeren ikke, stopper queryen og returnerer 0 rækker.
+        // 2. Counter-noden giver fortløbende id'er: MERGE opretter den første gang,
+        //    og værdien tælles én op for hvert nyt event.
+        // 3. Opret eventet og HOSTS-kanten fra brugeren til eventet.
         `
         MATCH (u:User {id: $hostId})
 
@@ -73,8 +84,9 @@ async create(dto: CreateEventDto, hostId: string): Promise<Event | null> {
         WITH e
         ${EVENT_RETURN}
         `,
+        // Parametrene ($navn i queryen). Beskytter mod Cypher-injection.
         {
-          hostId: hostId,
+          hostId: hostId,     // Brugerens id er en UUID-streng
           title: dto.title,
           description: dto.description,
           tags: dto.tags,
@@ -103,6 +115,7 @@ async update(id: number, dto: UpdateEventDto): Promise<Event | null> {
   try {
     const result = await session.executeWrite(async (tx) => {
       const updated = await tx.run(
+        // SET e += $changes: overskriver kun de felter der er med, resten bevares
         `
         MATCH (e:Event {id: $id})
         SET e += $changes
@@ -132,6 +145,8 @@ async remove(id: number): Promise<Event | null> {
   try {
     const result = await session.executeWrite(async (tx) => {
       const deleted = await tx.run(
+        // Gemmer eventets data (properties) inden sletning, så det kan returneres bagefter.
+        // DETACH DELETE sletter noden og alle dens kanter (HOSTS, PARTICIPATES_IN).
         `
         MATCH (e:Event {id: $id})
         OPTIONAL MATCH (h:User)-[:HOSTS]->(e)
@@ -162,6 +177,8 @@ async participate(eventId: number, userId: String): Promise<Participation | null
   try {
     const result = await session.executeWrite(async (tx) => {
       const joined = await tx.run(
+        // MERGE opretter kun kanten hvis den ikke findes, så man ikke kan tilmelde sig to gange.
+        // ON CREATE SET: joinedAt sættes kun første gang.
         `
         MATCH (u:User {id: $userId}), (e:Event {id: $eventId})
         MERGE (u)-[r:PARTICIPATES_IN]->(e)
@@ -174,11 +191,13 @@ async participate(eventId: number, userId: String): Promise<Participation | null
         },
       );
 
+      // Ingen række = brugeren eller eventet findes ikke
       return joined.records[0] ?? null;
     });
 
     if (!result) return null;
 
+    // Neo4j-integers og datetime laves om til almindelige JS-værdier
     return {
       userId: result.get('userId'),
       eventId: result.get('eventId').toNumber(),
@@ -198,6 +217,8 @@ async findParticipants(eventId: number): Promise<Participant[] | null> {
 
   try {
     const result = await session.run(
+      // collect() samler alle deltagere i én liste, sorteret efter tilmeldingstid.
+      // CASE ... null: et event uden deltagere giver en tom liste (collect springer null over).
       `
       MATCH (e:Event {id: $eventId})
       OPTIONAL MATCH (u:User)-[r:PARTICIPATES_IN]->(e)
@@ -209,6 +230,7 @@ async findParticipants(eventId: number): Promise<Participant[] | null> {
       { eventId: neo4j.int(eventId) },
     );
 
+    // Ingen række = eventet findes ikke
     if (result.records.length === 0) return null;
 
     return result.records[0].get('participants').map((p: any) => ({
@@ -235,6 +257,7 @@ private mapEventRecord(record: Neo4jRecord): Event {
     };
   }
 
+// Neo4j returnerer heltal som sin egen Integer-type. Her laves de om til almindelige JS-tal.
 private toNumber(value: any): number {
     return typeof value === 'number' ? value : value?.toNumber?.() ?? 0;
   }

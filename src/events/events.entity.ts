@@ -1,10 +1,14 @@
 import { EventTag } from './event-tags.js';
 
+// Hvordan data om events ser ud når de sendes tilbage som JSON.
+
+// Den del af værten (brugeren) der vises på et event
 export class EventHost {
     id: number;
     name: string;
 }
 
+// Et event som API'et returnerer det
 export class Event {
     id: number;
     title: string;
@@ -20,6 +24,7 @@ export class Event {
 }
 
 
+// Svaret når en bruger tilmelder sig et event (PARTICIPATES_IN-kanten)
 export class Participation {
     userId: number;
     eventId: number;

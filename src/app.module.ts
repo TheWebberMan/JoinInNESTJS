@@ -8,13 +8,15 @@ import { EventsModule } from './events/events.module.js';
 
   import { AuthModule } from './auth/auth.module.js';
 
+// Rodmodulet: samler alle appens moduler, så Nest kender dem ved opstart.
 @Module({
   imports: [
+    // Indlæser .env, og isGlobal gør ConfigService tilgængelig i alle moduler uden at importere den igen
     ConfigModule.forRoot({ isGlobal: true }),
-    Neo4jModule,
-    UsersModule,
-    EventsModule,
-    AuthModule,
+    Neo4jModule,   // Forbindelsen til databasen (global)
+    UsersModule,   // /users endpoints
+    EventsModule,  // /events endpoints
+    AuthModule,    // /auth endpoints (login, signup) og JWT
   ],
   controllers: [AppController],
   providers: [AppService],

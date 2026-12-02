@@ -2,6 +2,7 @@ import { IsString, IsNotEmpty, IsLatitude, IsLongitude, IsArray, ArrayNotEmpty, 
 import { EVENT_TAGS, type EventTag } from "../event-tags.js";
 
 // No "host" field: the host is always the logged-in user (the HOSTS edge).
+// Body'en til POST /events. ValidationPipe tjekker felterne ud fra decoratorerne.
 export class CreateEventDto {
     @IsString()
     @IsNotEmpty()
@@ -9,6 +10,7 @@ export class CreateEventDto {
     @IsString()
     @IsNotEmpty()
     description: string;
+    // Mindst ét tag, og hvert tag skal være på listen i EVENT_TAGS
     @IsArray()
     @ArrayNotEmpty()
     @IsIn(EVENT_TAGS, { each: true })
@@ -16,6 +18,7 @@ export class CreateEventDto {
     @IsString()
     @IsNotEmpty()
     image: string;
+    // Koordinater: lat mellem -90 og 90, long mellem -180 og 180
     @IsLatitude()
     lat: number;
     @IsLongitude()

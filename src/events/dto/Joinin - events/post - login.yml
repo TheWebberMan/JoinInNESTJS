@@ -1,0 +1,21 @@
+info:
+  name: post - login
+  type: http
+
+http:
+  method: POST
+  url: http://localhost:3005/auth/login
+  body:
+    type: json
+    data: |-
+      {
+        "email": "test.user@example.com",
+        "password": "Test1234!"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

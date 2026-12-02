@@ -14,7 +14,7 @@ constructor(
     return this.eventsRepository.findAll();
   }
 
-  async create(dto: CreateEventDto, hostId: number): Promise<Event> {
+  async create(dto: CreateEventDto, hostId: string): Promise<Event> {
     const event = await this.eventsRepository.create(dto, hostId);
     if (!event) {
       throw new NotFoundException(`User with id ${hostId} not found`);

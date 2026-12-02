@@ -40,7 +40,7 @@ export class EventsRepository {
 }
 
 
-async create(dto: CreateEventDto, hostId: number): Promise<Event | null> {
+async create(dto: CreateEventDto, hostId: string): Promise<Event | null> {
   const session = this.driver.session({
     database: this.config.getOrThrow<string>('NEO4J_DATABASE'),
   });
@@ -74,7 +74,7 @@ async create(dto: CreateEventDto, hostId: number): Promise<Event | null> {
         ${EVENT_RETURN}
         `,
         {
-          hostId: neo4j.int(hostId),
+          hostId: hostId,
           title: dto.title,
           description: dto.description,
           tags: dto.tags,
@@ -212,7 +212,7 @@ async findParticipants(eventId: number): Promise<Participant[] | null> {
     if (result.records.length === 0) return null;
 
     return result.records[0].get('participants').map((p: any) => ({
-      id: p.id.toNumber(),
+      id: p.id,
       name: p.name,
       joinedAt: p.joinedAt.toString(),
     }));

@@ -39,7 +39,7 @@ export class EventsController {
 
 
     @UseGuards(AuthGuard)
-    @Post(':id/participants')
+    @Post(':id/participate')
     participate(@Param('id', ParseIntPipe) id: number, @Request() request: any){
         return this.eventsService.participate(id, request.user.id)
     }

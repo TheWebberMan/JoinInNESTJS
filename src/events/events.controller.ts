@@ -21,6 +21,12 @@ export class EventsController {
         return this.eventsService.findAll()
     }
 
+    @Get('/related/:id')
+    findReletadEvents(@Param('id', ParseIntPipe) id: number) {
+        return  this.eventsService.findRelatedEvents(id)
+    }
+    
+
     // GET /events/participating: id'erne på de events den indloggede bruger deltager i.
     // Skal stå før @Get(':id'), ellers bliver "participating" fanget som et id.
     @UseGuards(AuthGuard)

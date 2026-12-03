@@ -71,6 +71,46 @@ export class EventsRepository {
     }
 }
 
+async findRelatedEvents(eventId: number): Promise<Event[]> {
+    const session = this.driver.session({
+    database: this.config.getOrThrow<string>('NEO4J_DATABASE'),
+  });
+    try {
+        const result = await session.run(
+            `
+            MATCH (u:User)-[:PARTICIPATES_IN]->(e:Event)
+            WHERE e.id = $eventId
+
+            MATCH (u)-[:PARTICIPATES_IN]->(other:Event)
+            WHERE other.id <> $eventId
+
+            WITH other, COUNT(DISTINCT u) AS sharedParticipants
+
+            OPTIONAL MATCH (host:User)-[:HOSTS]->(other)
+
+            WITH other, host, sharedParticipants
+
+            RETURN
+                other AS e,
+                host,
+                COUNT {
+                    MATCH (:User)-[:PARTICIPATES_IN]->(other)
+                } AS participantCount
+
+            ORDER BY sharedParticipants DESC
+            LIMIT 10
+            `,
+            { eventId }
+        );
+
+        console.log('Number of records:', result.records.length);
+
+        return result.records.map(record => this.mapEventRecord(record));
+
+    } finally {
+        await session.close();
+    }
+}
 
 async create(dto: CreateEventDto, hostId: string): Promise<Event | null> {
   const session = this.driver.session({

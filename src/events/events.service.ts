@@ -26,6 +26,17 @@ constructor(
     return event
   }
 
+async findRelatedEvents(id: number): Promise<EventEntity[]> {
+    const event = await this.eventsRepository.findById(id);
+
+    if (!event) {
+        throw new NotFoundException(`Event with id ${id} not found`);
+    }
+
+    console.log( await this.eventsRepository.findRelatedEvents(id))
+
+    return await this.eventsRepository.findRelatedEvents(id);
+}
 
   // null fra repository = værten (brugeren) blev ikke fundet
   async create(dto: CreateEventDto, hostId: string): Promise<EventEntity> {

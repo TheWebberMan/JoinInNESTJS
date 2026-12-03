@@ -1,6 +1,7 @@
 info:
   name: post - login
   type: http
+  seq: 1
 
 http:
   method: POST
@@ -9,13 +10,16 @@ http:
     type: json
     data: |-
       {
-        "email": "test.user@example.com",
-        "password": "Test1234!"
+        "email": "test3@test.dk",
+        "password": "password1!"
       }
-  auth: inherit
+  auth:
+    type: bearer
+    token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJiYTAzMzg2Mi02M2QwLTQyNzUtOWVmZC1mMzdiMjdmODZhZWQiLCJuYW1lIjoidGVzdCIsImVtYWlsIjoidGVzdDNAdGVzdC5kayIsInJvbGUiOiJVU0VSIiwiaWF0IjoxNzk2MjkyNDM2LCJleHAiOjE3OTYyOTQyMzZ9.rcPYNWlMFaMxdQGWaNzauQnBg9S5dVOBjaHWPFdpa9k
 
 settings:
   encodeUrl: true
   timeout: 0
   followRedirects: true
   maxRedirects: 5
+  forwardAuthorizationHeader: true

@@ -15,8 +15,6 @@ export class Event {
     description: string;
     tags: EventTag[];
     image: string;
-    lat: number;
-    long: number;
     date: string;
     address: string;
     host: EventHost | null;      // built from the (:User)-[:HOSTS]->(:Event) edge

@@ -1,0 +1,31 @@
+info:
+  name: create event
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: http://localhost:3005/events
+  body:
+    type: json
+    data: |-
+      {
+        "title": "Armlægning med Markus Gregersen",
+        "description": "Uformel 7-mands fodbold for alle niveauer. Medbring vand og godt humør, vi sørger for bolde og kegler.",
+        "tags": ["sport", "outdoor", "social"],
+        "image": "https://cdn.discordapp.com/attachments/524012205545488410/1577987813419257946/maxresdefault.jpg?ex=6b128f2c&is=6b113dac&hm=8829e3cb0f71dd76276116588599043151162e854ffc8b05b0a1e67b4765a632&",
+        "lat": 55.7009,
+        "long": 12.5713,
+        "date": "2026-12-11T17:00:00.000Z",
+        "address": "Fælledparken, Øster Allé, 2100 København Ø"
+      }
+  auth:
+    type: bearer
+    token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOnsibG93IjoxLCJoaWdoIjowfSwibmFtZSI6IlRlc3RVc2VyIiwiZW1haWwiOiJ0ZXN0LnVzZXJAZXhhbXBsZS5jb20iLCJyb2xlIjoiQURNSU4iLCJpYXQiOjE3OTYyOTIwNDgsImV4cCI6MTc5NjI5Mzg0OH0.oAqXc_ZHlv9SImqvlGam9HJilxVWYMylMgqRwY9jElg
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

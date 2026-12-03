@@ -1,0 +1,28 @@
+info:
+  name: Signup - auth/signup
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: http://localhost:3005/auth/signup
+  body:
+    type: json
+    data: |-
+      {
+       "name": "testerton2",
+        "gender": "MALE",
+        "age": 25,
+        "email": "test2@test.dk",
+        "password": "abc123456789!"
+      }
+  auth:
+    type: bearer
+    token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOnsibG93IjoxLCJoaWdoIjowfSwibmFtZSI6IlRlc3RVc2VyIiwiZW1haWwiOiJ0ZXN0LnVzZXJAZXhhbXBsZS5jb20iLCJyb2xlIjoiQURNSU4iLCJpYXQiOjE3OTYyMDg3NDIsImV4cCI6MTc5NjIxMDU0Mn0.a3pwSSMYhEkdlobnu1UhcAHsewUirjisNWOr8GEQ8v4
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

@@ -99,8 +99,6 @@ async create(dto: CreateEventDto, hostId: string): Promise<Event | null> {
           description: $description,
           tags: $tags,
           image: $image,
-          lat: $lat,
-          long: $long,
           date: $date,
           address: $address
         })
@@ -116,8 +114,6 @@ async create(dto: CreateEventDto, hostId: string): Promise<Event | null> {
           description: dto.description,
           tags: dto.tags,
           image: dto.image,
-          lat: dto.lat,
-          long: dto.long,
           date: dto.date,
           address: dto.address,
         },
@@ -319,9 +315,11 @@ private mapEventRecord(record: Neo4jRecord): Event {
     const node = record.get('e');
     const properties = node.properties ?? node; // node from MATCH, or plain map from remove()
     const host = record.get('host');
+    // Ældre events kan stadig have lat/long i databasen. De sendes ikke med i svaret.
+    const { lat: _lat, long: _long, ...fields } = properties;
 
     return {
-      ...properties,
+      ...fields,
       id: this.toNumber(properties.id),
       host: host ? { id: host.id, name: host.name } : null,
       participantCount: this.toNumber(record.get('participantCount')),

@@ -1,0 +1,25 @@
+info:
+  name: Event participants - /events/:id/participants
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: http://localhost:3005/auth/login
+  body:
+    type: json
+    data: |-
+      {
+        "email": "Testertest@test.dk",
+        "password": "abc123456789!"
+      }
+  auth:
+    type: bearer
+    token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI1OGFlZWRmMC00ZWU4LTQ3NGUtOGM5YS05NDg4MjIwMDY3MzciLCJuYW1lIjoidGVzdGVydG9uIiwiZW1haWwiOiJUZXN0ZXJ0ZXN0QHRlc3QuZGsiLCJyb2xlIjoiVVNFUiIsImlhdCI6MTc5NjIwOTgwNiwiZXhwIjoxNzk2MjExNjA2fQ.-_XKABr4lf_F7YYVKg6PUEEZc2afO5hgnq9ZYsTiSYA
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

@@ -21,7 +21,15 @@ export class EventsController {
         return this.eventsService.findAll()
     }
 
-    // GET /events: alle events (åben for alle)
+    // GET /events/participating: id'erne på de events den indloggede bruger deltager i.
+    // Skal stå før @Get(':id'), ellers bliver "participating" fanget som et id.
+    @UseGuards(AuthGuard)
+    @Get('participating')
+    findParticipating(@Request() request: any) {
+        return this.eventsService.findParticipatingEventIds(request.user.id)
+    }
+
+    // GET /events/:id: ét event (åben for alle)
     @Get(':id')
     findByID(@Param('id') id: number) {
         return  this.eventsService.findById(id)

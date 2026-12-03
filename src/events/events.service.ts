@@ -71,6 +71,11 @@ constructor(
     return event;
   }
 
+  // Events den indloggede bruger deltager i (liste af event-id'er)
+  async findParticipatingEventIds(userId: string): Promise<number[]> {
+    return this.eventsRepository.findParticipatingEventIds(userId);
+  }
+
   async participate(eventId: number, userId: string) {
   const result = await this.eventsRepository.participate(eventId, userId);
 

@@ -258,6 +258,27 @@ async participate(
   }
 }
 
+// Id'erne på de events en bruger deltager i (bruges af frontenden til Deltag/Afmeld-knappen)
+async findParticipatingEventIds(userId: string): Promise<number[]> {
+  const session = this.driver.session({
+    database: this.config.getOrThrow<string>('NEO4J_DATABASE'),
+  });
+
+  try {
+    const result = await session.run(
+      `
+      MATCH (:User {id: $userId})-[:PARTICIPATES_IN]->(e:Event)
+      RETURN e.id AS eventId
+      `,
+      { userId },
+    );
+
+    return result.records.map((record) => this.toNumber(record.get('eventId')));
+  } finally {
+    await session.close();
+  }
+}
+
 // Admin only: full names of everyone participating in an event.
 // Returns null if the event does not exist, [] if it has no participants.
 async findParticipants(eventId: number): Promise<Participant[] | null> {

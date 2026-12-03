@@ -4,7 +4,7 @@ import { EventTag } from './event-tags.js';
 
 // Den del af værten (brugeren) der vises på et event
 export class EventHost {
-    id: number;
+    id: string;
     name: string;
 }
 

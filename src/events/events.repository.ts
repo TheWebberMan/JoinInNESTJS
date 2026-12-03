@@ -27,6 +27,31 @@ export class EventsRepository {
     private readonly config: ConfigService,
   ) {}
 
+  async findById(id: number): Promise<Event
+   | null> {
+  const session = this.driver.session({
+    database: this.config.getOrThrow<string>('NEO4J_DATABASE'),
+  });
+
+  try {
+    const result = await session.run(
+      `
+        MATCH (e:Event {id: $id})
+        ${EVENT_RETURN}
+      `,
+      { id: neo4j.int(id) },
+    );
+
+    if (result.records.length === 0) {
+      return null;
+    }
+
+    return this.mapEventRecord(result.records[0]);
+  } finally {
+    await session.close();
+  }
+}
+
   // Mønstret i alle metoder: åbn en session, kør query, luk sessionen i finally (også ved fejl)
   async findAll(): Promise<Event[]> {
     const session = this.driver.session({
@@ -252,7 +277,7 @@ private mapEventRecord(record: Neo4jRecord): Event {
     return {
       ...properties,
       id: this.toNumber(properties.id),
-      host: host ? { id: this.toNumber(host.id), name: host.name } : null,
+      host: host ? { id: host.id, name: host.name } : null,
       participantCount: this.toNumber(record.get('participantCount')),
     };
   }

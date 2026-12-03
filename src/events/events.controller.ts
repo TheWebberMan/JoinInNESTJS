@@ -21,6 +21,12 @@ export class EventsController {
         return this.eventsService.findAll()
     }
 
+    // GET /events: alle events (åben for alle)
+    @Get(':id')
+    findByID(@Param('id') id: number) {
+        return  this.eventsService.findById(id)
+    }
+
     // The logged-in user becomes the host (HOSTS edge)
     // POST /events: kræver login. request.user.id kommer fra JWT'en via AuthGuard.
     @UseGuards(AuthGuard)
@@ -32,21 +38,23 @@ export class EventsController {
     // PATCH /events/:id: kræver login. ParseIntPipe laver ":id" om fra tekst til tal (400 hvis det ikke er et tal)
     @UseGuards(AuthGuard) //TODO - CHECK IF THE HOST IS LOGGED IN
     @Patch(':id')
-    update(@Param('id', ParseIntPipe) id: number, @Body() updateEventDto: UpdateEventDto){
-        return this.eventsService.update(id, updateEventDto)
+    update(@Param('id', ParseIntPipe) id: number, @Body() updateEventDto: UpdateEventDto, @Request() request: any){
+        const loggedInUserId = request.user.id
+        return this.eventsService.update(id, updateEventDto, loggedInUserId)
     }
 
     // DELETE /events/:id: kræver login
     @UseGuards(AuthGuard) //TODO - CHECK IF THE HOST IS LOGGED IN
     @Delete(':id')
-    remove(@Param('id', ParseIntPipe) id: number){
-        return this.eventsService.remove(id)
+    remove(@Param('id', ParseIntPipe) id: number, @Request() request: any){
+        const loggedInUserId = request.user.id
+        return this.eventsService.remove(id, loggedInUserId)
     }
 
 
     // POST /events/:id/participate: den indloggede bruger tilmelder sig eventet
     @UseGuards(AuthGuard)
-    @Post(':id/participate')
+    @Post('/participate/:id')
     participate(@Param('id', ParseIntPipe) id: number, @Request() request: any){
         return this.eventsService.participate(id, request.user.id)
     }
@@ -55,7 +63,7 @@ export class EventsController {
     // GET /events/:id/participants: AuthGuard tjekker login, RolesGuard tjekker ADMIN
     @UseGuards(AuthGuard, RolesGuard)
     @Roles(UserRole.ADMIN)
-    @Get(':id/participants')
+    @Get('/participants/:id')
     findParticipants(@Param('id', ParseIntPipe) id: number){
         return this.eventsService.findParticipants(id)
     }

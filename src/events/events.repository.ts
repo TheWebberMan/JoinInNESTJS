@@ -194,40 +194,65 @@ async remove(id: number): Promise<Event | null> {
   }
 }
 
-async participate(eventId: number, userId: String): Promise<Participation | null> {
+async participate(
+  eventId: number,
+  userId: string,
+): Promise<{
+  action: 'joined' | 'left' | 'not_found';
+  participation?: Participation;
+}> {
   const session = this.driver.session({
     database: this.config.getOrThrow<string>('NEO4J_DATABASE'),
   });
 
   try {
     const result = await session.executeWrite(async (tx) => {
-      const joined = await tx.run(
-        // MERGE opretter kun kanten hvis den ikke findes, så man ikke kan tilmelde sig to gange.
-        // ON CREATE SET: joinedAt sættes kun første gang.
+      // Check if the user already participates and remove them if so.
+      const existing = await tx.run(
         `
-        MATCH (u:User {id: $userId}), (e:Event {id: $eventId})
-        MERGE (u)-[r:PARTICIPATES_IN]->(e)
-        ON CREATE SET r.joinedAt = datetime()
-        RETURN u.id AS userId, e.id AS eventId, r.joinedAt AS joinedAt
+        MATCH (u:User {id: $userId})-[r:PARTICIPATES_IN]->(e:Event {id: $eventId})
+        DELETE r
+        RETURN u.id AS userId
         `,
         {
-          userId: userId,
+          userId,
           eventId: neo4j.int(eventId),
         },
       );
 
-      // Ingen række = brugeren eller eventet findes ikke
-      return joined.records[0] ?? null;
+      if (existing.records.length > 0) {
+        return { action: 'left' as const };
+      }
+
+      // Otherwise, create a new participation.
+      const joined = await tx.run(
+        `
+        MATCH (u:User {id: $userId}), (e:Event {id: $eventId})
+        CREATE (u)-[r:PARTICIPATES_IN]->(e)
+        SET r.joinedAt = datetime()
+        RETURN u.id AS userId, e.id AS eventId, r.joinedAt AS joinedAt
+        `,
+        {
+          userId,
+          eventId: neo4j.int(eventId),
+        },
+      );
+
+      if (joined.records.length === 0) {
+        return { action: 'not_found' as const };
+      }
+
+      return {
+        action: 'joined' as const,
+        participation: {
+          userId: joined.records[0].get('userId'),
+          eventId: joined.records[0].get('eventId').toNumber(),
+          joinedAt: joined.records[0].get('joinedAt').toString(),
+        },
+      };
     });
 
-    if (!result) return null;
-
-    // Neo4j-integers og datetime laves om til almindelige JS-værdier
-    return {
-      userId: result.get('userId'),
-      eventId: result.get('eventId').toNumber(),
-      joinedAt: result.get('joinedAt').toString(),
-    };
+    return result;
   } finally {
     await session.close();
   }

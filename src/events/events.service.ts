@@ -71,13 +71,17 @@ constructor(
     return event;
   }
 
-  async participate(eventId: number, userId: String): Promise<Participation> {
-    const participation = await this.eventsRepository.participate(eventId, userId);
-    if (!participation) {
-      throw new NotFoundException(`Event with id ${eventId} or user with id ${userId} not found`);
-    }
-    return participation;
+  async participate(eventId: number, userId: string) {
+  const result = await this.eventsRepository.participate(eventId, userId);
+
+  if (result.action === 'not_found') {
+    throw new NotFoundException(
+      `Event with id ${eventId} or user with id ${userId} not found`,
+    );
   }
+
+  return result;
+}
 
   // null = eventet findes ikke. En tom liste [] = eventet findes, men ingen deltagere.
   async findParticipants(eventId: number): Promise<Participant[]> {

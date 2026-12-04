@@ -4,6 +4,13 @@ import { UpdateEventDto } from './dto/update-event.dto.js';
 import { EventsRepository } from './events.repository.js';
 import { Event as EventEntity, Participant, Participation } from './events.entity.js'; //EVENT IS A KEYWORD IN TYPESCRIPT
 
+// Et event er aktuelt hvis datoen kan læses og ikke ligger tilbage i tiden.
+// Datoer gemmes som tekst, enten "2026-12-11T17:00:00.000Z" eller "2026-12-11T17:00" (fra formularen).
+function isUpcoming(event: EventEntity): boolean {
+  const time = new Date(event.date).getTime();
+  return !Number.isNaN(time) && time >= Date.now();
+}
+
 // Laget mellem controller og repository. Repository returnerer null når noget
 // ikke findes, og her bliver det lavet om til en 404 (NotFoundException).
 @Injectable()
@@ -12,8 +19,10 @@ constructor(
     private readonly eventsRepository: EventsRepository,
   ) {}
 
+  // Kun aktuelle events: dem med en gyldig dato der ikke er passeret endnu
   async findAll(): Promise<EventEntity[]> {
-    return this.eventsRepository.findAll();
+    const events = await this.eventsRepository.findAll();
+    return events.filter(isUpcoming);
   }
 
   async findById(id: number): Promise<EventEntity> {
@@ -33,9 +42,9 @@ async findRelatedEvents(id: number): Promise<EventEntity[]> {
         throw new NotFoundException(`Event with id ${id} not found`);
     }
 
-    console.log( await this.eventsRepository.findRelatedEvents(id))
-
-    return await this.eventsRepository.findRelatedEvents(id);
+    // Repository returnerer dem sorteret efter relevans; vi fjerner de overståede og tager top 10
+    const related = await this.eventsRepository.findRelatedEvents(id);
+    return related.filter(isUpcoming).slice(0, 10);
 }
 
   // null fra repository = værten (brugeren) blev ikke fundet

@@ -98,12 +98,9 @@ async findRelatedEvents(eventId: number): Promise<Event[]> {
                 } AS participantCount
 
             ORDER BY sharedParticipants DESC
-            LIMIT 10
             `,
             { eventId }
         );
-
-        console.log('Number of records:', result.records.length);
 
         return result.records.map(record => this.mapEventRecord(record));
 

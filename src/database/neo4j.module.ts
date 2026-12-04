@@ -1,6 +1,7 @@
 import { Module, Global } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import neo4j from 'neo4j-driver';
+import { Neo4jSchemaService } from './neo4j-schema.service.js';
 
 // @Global: modulet skal kun importeres én gang (i AppModule),
 // derefter kan alle repositories injicere 'NEO4J_DRIVER'.
@@ -24,6 +25,8 @@ import neo4j from 'neo4j-driver';
         );
       },
     },
+    // Opretter index og constraints ved opstart
+    Neo4jSchemaService,
   ],
   // Gør driveren tilgængelig udenfor modulet
   exports: ['NEO4J_DRIVER'],

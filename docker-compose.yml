@@ -1,0 +1,38 @@
+services:
+  neo4j:
+    image: neo4j:5
+    container_name: neo4j
+    environment:
+      NEO4J_AUTH: neo4j/${NEO4J_ADMIN_PASSWORD}
+      ADMIN_PASSWORD: ${NEO4J_ADMIN_PASSWORD}
+    volumes:
+      - neo4j_data:/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'cypher-shell -u neo4j -p "$$ADMIN_PASSWORD" "RETURN 1"'
+      interval: 10s
+      timeout: 10s
+      retries: 15
+      start_period: 60s
+    restart: unless-stopped
+
+  backend:
+    build: .
+    container_name: nestjs-backend
+    ports:
+      - '3000:3000'
+    env_file:
+      - .env
+    environment:
+      NEO4J_URI: ${NEO4J_URI}
+      NEO4J_DATABASE: joinin
+      NEO4J_USERNAME: ${NEO4J_ADMIN_USERNAME}
+      NEO4J_PASSWORD: ${NEO4J_ADMIN_PASSWORD}
+    depends_on:
+      neo4j:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  neo4j_data:

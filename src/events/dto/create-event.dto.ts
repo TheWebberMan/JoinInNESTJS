@@ -18,7 +18,6 @@ export class CreateEventDto {
     @IsString()
     @IsNotEmpty()
     image: string;
-    // Koordinater: lat mellem -90 og 90, long mellem -180 og 180
     @IsString()
     @IsNotEmpty()
     date: string;

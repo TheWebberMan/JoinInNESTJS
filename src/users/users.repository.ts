@@ -169,7 +169,10 @@ async create(newUser: any): Promise<UserDto> {
           profile_standing: 'OKAY',
           created_at: datetime(),
           password: $password,
-          reports: 0
+          reports: 0,
+          email_verified: false,
+          verification_token_hash: $tokenHash,
+          verification_expires: datetime() + duration({hours: 24})
         })
 
         RETURN a
@@ -181,6 +184,7 @@ async create(newUser: any): Promise<UserDto> {
           age: newUser.age,
           email: newUser.email,
           password: newUser.password,
+          tokenHash: newUser.verificationTokenHash,
         },
       );
 
@@ -316,6 +320,58 @@ async delete(id: string): Promise<boolean> {
     }
   }
 
+// Email-verifikation: gemmer et nyt token (hashet) der udløber om 24 timer.
+// Bruges når man trykker "Send mailen igen". Gør intet hvis brugeren allerede er verificeret.
+async setVerificationToken(id: string, tokenHash: string): Promise<void> {
+  const session = this.driver.session({
+    database: this.config.getOrThrow<string>('NEO4J_DATABASE'),
+  });
+
+  try {
+    await session.executeWrite((tx) =>
+      tx.run(
+        `
+        MATCH (u:User {id: $id})
+        WHERE u.email_verified = false
+        SET u.verification_token_hash = $tokenHash,
+            u.verification_expires = datetime() + duration({hours: 24})
+        `,
+        { id, tokenHash },
+      ),
+    );
+  } finally {
+    await session.close();
+  }
+}
+
+// Email-verifikation: finder brugeren med tokenet, tjekker at det ikke er udløbet,
+// markerer emailen som bekræftet og sletter tokenet (så linket kun virker én gang).
+// Returnerer false hvis tokenet er ugyldigt, brugt eller udløbet.
+async verifyEmail(tokenHash: string): Promise<boolean> {
+  const session = this.driver.session({
+    database: this.config.getOrThrow<string>('NEO4J_DATABASE'),
+  });
+
+  try {
+    const result = await session.executeWrite((tx) =>
+      tx.run(
+        `
+        MATCH (u:User {verification_token_hash: $tokenHash})
+        WHERE u.verification_expires > datetime()
+        SET u.email_verified = true
+        REMOVE u.verification_token_hash, u.verification_expires
+        RETURN u.id AS id
+        `,
+        { tokenHash },
+      ),
+    );
+
+    return result.records.length > 0;
+  } finally {
+    await session.close();
+  }
+}
+
 // Laver nodens properties om til et User-objekt (inkl. password, kun til intern brug)
 private mapUser(properties: any): User {
   return {
@@ -329,6 +385,8 @@ private mapUser(properties: any): User {
     created_at: new Date(properties.created_at.toString()),
     password: properties.password,
     reports: this.toNumber(properties.reports),
+    // Brugere oprettet før email-verifikation har ikke feltet: de tæller som verificerede
+    email_verified: properties.email_verified !== false,
   };
 }
 

@@ -9,6 +9,8 @@ const SCHEMA = [
   'CREATE CONSTRAINT user_id IF NOT EXISTS FOR (u:User) REQUIRE u.id IS UNIQUE',
   'CREATE CONSTRAINT user_email IF NOT EXISTS FOR (u:User) REQUIRE u.email IS UNIQUE',
   'CREATE INDEX user_name IF NOT EXISTS FOR (u:User) ON (u.name)',
+  // Opslag på verifikationstoken når linket i mailen åbnes
+  'CREATE INDEX user_verification_token IF NOT EXISTS FOR (u:User) ON (u.verification_token_hash)',
 ];
 
 // Kører én gang når appen starter

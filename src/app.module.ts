@@ -6,7 +6,8 @@ import { Neo4jModule } from './database/neo4j.module.js';
 import { UsersModule } from './users/users.module.js';
 import { EventsModule } from './events/events.module.js';
 
-  import { AuthModule } from './auth/auth.module.js';
+import { AuthModule } from './auth/auth.module.js';
+import { MailModule } from './mail/mail.module.js';
 
 // Rodmodulet: samler alle appens moduler, så Nest kender dem ved opstart.
 @Module({
@@ -16,7 +17,8 @@ import { EventsModule } from './events/events.module.js';
     Neo4jModule,   // Forbindelsen til databasen (global)
     UsersModule,   // /users endpoints
     EventsModule,  // /events endpoints
-    AuthModule,    // /auth endpoints (login, signup) og JWT
+    AuthModule,    // /auth endpoints (login, signup, verify) og JWT
+    MailModule,    // Sender mails via Resend (global)
   ],
   controllers: [AppController],
   providers: [AppService],

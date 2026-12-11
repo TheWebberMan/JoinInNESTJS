@@ -15,6 +15,7 @@ export class User {
   created_at: Date;
   password: string;                   // bcrypt-hash, aldrig klartekst
   reports: number;                    // Antal gange brugeren er rapporteret
+  email_verified: boolean;            // false indtil brugeren har trykket på linket i mailen
 
 
 }

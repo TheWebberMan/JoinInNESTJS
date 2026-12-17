@@ -19,7 +19,7 @@ Projektet består af tre dele:
 | Navn | GitHub |
 |---|---|
 | Anton B. Christensen | [TheWebberMan](https://github.com/TheWebberMan) |
-| TODO: fulde navn | [Gerberg1](https://github.com/Gerberg1) |
+| Markus Gerberg Simonsen | [Gerberg1](https://github.com/Gerberg1) |
 | Daniel Hansen | TODO: brugernavn |
 
 ---

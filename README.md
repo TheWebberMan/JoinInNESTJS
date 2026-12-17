@@ -1,132 +1,238 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# JoinIn
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+JoinIn er en app til fælles events. Du kan lave et event, og andre kan se det og melde sig til.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+Projektet består af tre dele:
 
-## Description
+| Del | Teknologi | Repo |
+|---|---|---|
+| Backend (API) | NestJS + Neo4j | [JoinInNESTJS](https://github.com/TheWebberMan/JoinInNESTJS) (det her repo) |
+| Web-app | Next.js | [JoinInWeb](https://github.com/TheWebberMan/JoinInWeb) |
+| Mobil-app | Expo (React Native) | [JoinInNative](https://github.com/TheWebberMan/JoinInNative) |
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+---
 
-## Project setup
+## For eksaminator og censor
 
-```bash
-$ npm install
-```
+### Gruppen
 
-## Compile and run the project
+| Navn | GitHub |
+|---|---|
+| Anton B. Christensen | [TheWebberMan](https://github.com/TheWebberMan) |
+| TODO: fulde navn | [Gerberg1](https://github.com/Gerberg1) |
+| Daniel Hansen | TODO: brugernavn |
 
-```bash
-# development
-$ npm run start
+---
 
-# watch mode
-$ npm run start:dev
+## For brugere
 
-# production mode
-$ npm run start:prod
-```
+### Hvad kan appen?
 
-## Run tests
+- Du opretter en konto og bekræfter din mail.
+- Du kan lave et event med titel, tekst, billede, dato, adresse og tags.
+- Du vælger en aldersgruppe (min og max alder). Kun brugere i den gruppe kan se eventet.
+- Andre kan se dit event og melde sig til. De kan også melde sig fra igen.
+- Under hvert event vises andre events, som de samme folk deltager i.
+- Gamle events (dato før i dag) bliver skjult.
 
-```bash
-# unit tests
-$ npm run test
+### Prøv den
 
-# e2e tests
-$ npm run test:e2e
+Appen kører på en Hetzner-server:
 
-# test coverage
-$ npm run test:cov
-```
+- Web: `http://TODO-IP:3001`
+- API: `http://TODO-IP:3000`
 
-## Deployment
+Mobil-appen kan køres med Expo Go. Se [JoinInNative](https://github.com/TheWebberMan/JoinInNative).
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+### Testbrugere
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+| Rolle | Email | Password |
+|---|---|---|
+| Admin | TODO | TODO |
+| Bruger (20 år) | TODO | TODO |
+| Bruger (40 år) | TODO | TODO |
 
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
-```
+De to brugere har forskellig alder. Så kan du se, at de ikke ser de samme events.
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+---
 
-## Observability
+## For udviklere
 
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
+### Det skal du have
 
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
+- En IDE, fx VS Code
+- Node.js 22
+- Docker Desktop (til backend og database)
+- Neo4j Desktop, hvis du vil se data i grafen (valgfrit)
+- Expo Go på din telefon (til mobil-appen)
 
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
-
-To add it to this project, run this and approve the code it prints at [observe.nestjs.com/link](https://observe.nestjs.com/link) - signing up for free if you have no account:
+### Kør backend lokalt
 
 ```bash
-$ npx @nestjs/observe link
+git clone https://github.com/TheWebberMan/JoinInNESTJS.git
+cd JoinInNESTJS
+cp .env.example .env        # udfyld værdierne
+docker compose up --build
 ```
 
-It installs `@nestjs/observe`, wires it into `AppModule` and `main.ts`, and writes the app key and secret into `.env`, which every `nest start` script (`start`, `start:dev`, `start:debug`) then loads. In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment instead.
+Det starter to containere: Neo4j og NestJS. API'et kører på `http://localhost:3000`.
 
-Or do it by hand:
+Uden Docker kan du køre `npm install` og `npm run start:dev`. Så skal Neo4j køre et andet sted, fx i Neo4j Desktop.
+
+Tjek `.env.example` for alle variabler. De vigtigste er:
+
+- `NEO4J_URI`, `NEO4J_USERNAME`, `NEO4J_PASSWORD`, `NEO4J_DATABASE`: adgang til databasen.
+- `JWT_SECRET`: nøglen, der signerer login-tokens.
+- `RESEND_API_KEY` og `MAIL_FROM`: til mails om bekræftelse.
+- `FRONTEND_URL`: hvor linket i mailen skal pege hen.
+
+### Kør web-appen lokalt
 
 ```bash
-$ npm install @nestjs/observe
+git clone https://github.com/TheWebberMan/JoinInWeb.git
+cd JoinInWeb
+npm install
+npm run dev                 # kører på http://localhost:3001
 ```
 
-Then follow the [setup guide](https://docs.nestjs.com/observability/sdk) - it takes a single import and an app key.
+### Kør mobil-appen lokalt
 
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
+```bash
+git clone https://github.com/TheWebberMan/JoinInNative.git
+cd JoinInNative
+npm install
+npx expo start              # scan QR-koden med Expo Go
+```
 
-## Resources
+Sæt `EXPO_PUBLIC_API_URL` i `.env` til din computers IP, fx `http://192.168.1.20:3000`. Telefonen kan ikke nå `localhost`.
 
-Check out a few resources that may come in handy when working with NestJS:
+### Arkitektur
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+**Backend:** NestJS med en lagdelt struktur, som minder om MVC:
 
-## Support
+```
+Controller  →  Service  →  Repository  →  Neo4j
+(routes)       (regler)     (Cypher)
+```
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+- **Controller** tager imod HTTP-kaldet og validerer input med DTO'er (`class-validator`).
+- **Service** har forretningslogikken, fx at kun værten må rette sit event.
+- **Repository** er skrevet af os selv. Det kører rå Cypher-queries mod Neo4j med `neo4j-driver`. Vi bruger ikke en ORM.
 
-## Stay in touch
+Vi valgte **Neo4j** (en grafdatabase), fordi data er relationer: hvem er vært, og hvem deltager. Det gør det let at finde "relaterede events".
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+Grafen ser sådan ud:
 
-## License
+```
+(:User)-[:HOSTS]->(:Event)
+(:User)-[:PARTICIPATES_IN {joinedAt}]->(:Event)
+```
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+Constraints og indexes bliver lavet, når appen starter (`src/database/neo4j-schema.service.ts`).
+
+**Login:** JWT. Du får et token ved `POST /auth/login`. Det sendes med som `Authorization: Bearer <token>`. `AuthGuard` tjekker tokenet, og `RolesGuard` tjekker rollen.
+
+**Web-app:** Next.js med App Router (mappe-baseret routing). Alle kald går til `/api/*`. Next sender dem videre til NestJS (en rewrite i `next.config.ts`).
+
+**Mobil-app:** Expo med Expo Router og Stack-navigation. `Stack.Protected` sørger for, at man kun ser login, til man er logget ind.
+
+### Mapper og navne
+
+```
+src/
+  auth/        login, signup, mail-bekræftelse, guards og @Roles
+  users/       brugere: controller, service, repository, DTO'er
+  events/      events: controller, service, repository, DTO'er, tags
+  database/    Neo4j-driver og schema (constraints og indexes)
+  mail/        mails via Resend
+  common/      fælles enums (roller, køn, status)
+test/          e2e-tests
+```
+
+Navne følger NestJS' stil:
+
+- Filer: `kebab-case` med type til sidst, fx `create-event.dto.ts` og `events.service.ts`.
+- Klasser: `PascalCase`, fx `EventsService`.
+- Variabler og metoder: `camelCase`.
+- Projektet er ESM. Relative imports ender på `.js`.
+
+### Endpoints
+
+🔒 = kræver login. 👑 = kræver rollen ADMIN.
+
+**Auth**
+
+| Metode | Route | Adgang | Hvad |
+|---|---|---|---|
+| POST | `/auth/signup` | Åben | Opret bruger |
+| POST | `/auth/login` | Åben | Log ind, får JWT |
+| GET | `/auth/verify?token=` | Åben | Bekræft mail |
+| POST | `/auth/resend-verification` | Åben | Send mailen igen |
+| GET | `/auth/me` | 🔒 👑 | Info fra dit token |
+
+**Events**
+
+| Metode | Route | Adgang | Hvad |
+|---|---|---|---|
+| GET | `/events` | 🔒 | Alle kommende events i din aldersgruppe |
+| GET | `/events/:id` | 🔒 | Ét event (404 hvis du er uden for aldersgruppen) |
+| GET | `/events/related/:id` | 🔒 | Op til 10 relaterede events |
+| GET | `/events/participating` | 🔒 | Id'er på events, du deltager i |
+| POST | `/events` | 🔒 | Opret event. Du bliver vært |
+| PATCH | `/events/:id` | 🔒 | Ret dit eget event |
+| DELETE | `/events/:id` | 🔒 | Slet dit eget event |
+| POST | `/events/participate/:id` | 🔒 | Meld dig til eller fra |
+| GET | `/events/participants/:id` | 🔒 👑 | Se deltagere |
+
+**Users**
+
+| Metode | Route | Adgang | Hvad |
+|---|---|---|---|
+| GET | `/users` | 🔒 | Alle brugere |
+| GET | `/users/:id` | 🔒 | Én bruger |
+| PATCH | `/users/:id` | 🔒 | Ret din egen mail og dit password |
+| DELETE | `/users/:id` | 🔒 | Slet din egen konto |
+| GET | `/users/reports/:id` | 🔒 👑 | Antal rapporter på en bruger |
+| GET | `/users/ban/:id` | 🔒 👑 | Ban eller unban en bruger |
+| GET | `/users/admins/:id` | 🔒 👑 | Gør en bruger til admin |
+
+Web-appen har ingen egne API-routes. Den sender bare `/api/*` videre til tabellerne ovenfor.
+
+### Brugere og roller
+
+| Rolle | Kan |
+|---|---|
+| `USER` | Lave, rette og slette egne events. Melde sig til events i sin aldersgruppe. |
+| `ADMIN` | Alt det samme, og ser alle events uanset alder. Kan se deltagere, banne brugere og gøre andre til admin. |
+
+Nye brugere er altid `USER`. Den første admin skal laves direkte i databasen:
+
+```cypher
+MATCH (u:User {email: 'din@mail.dk'}) SET u.role = 'ADMIN'
+```
+
+En bruger har også en status (`profile_standing`): `OKAY` eller `BANNED`.
+
+### Andet
+
+- **Aldersgruppe:** Et event har `minAge` og `maxAge`. Filteret ligger i Cypher (`AGE_FILTER` i `events.repository.ts`). Værten ser altid sine egne events. Events uden aldersgrænse vises for alle.
+- **Mail:** Uden eget domæne kan Resend kun sende til den mail, kontoen er lavet med. Linket bliver så skrevet i loggen i stedet.
+- **Tests:** `npm test` (Vitest) og `npm run test:e2e`.
+
+---
+
+## For AI-agenter
+
+Hvert repo har en `AGENTS.md`. Den læser agenter som Claude Code, Codex og Cursor selv. Den forklarer bl.a., at projektet er ESM, og at tests kører på Vitest.
+
+Sådan kommer du i gang med Claude Code:
+
+1. Installer Claude Code: `npm install -g @anthropic-ai/claude-code`
+2. Åbn en terminal i repoet og skriv `claude`.
+3. Bed den evt. køre `/init`. Så laver den en `CLAUDE.md` med overblik over koden.
+
+Gode råd:
+
+- Åbn mappen `JoinInAPP/` med alle tre repos. Så kan agenten rette i backend og frontend på én gang.
+- Giv aldrig agenten din rigtige `.env` med produktions-data, hvis du kan undgå det. Brug en lokal Neo4j i Docker.
+- Bed agenten køre `npx tsc --noEmit` og testene, før du committer.

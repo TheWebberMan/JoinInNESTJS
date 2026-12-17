@@ -5,6 +5,9 @@ services:
     environment:
       NEO4J_AUTH: neo4j/${NEO4J_ADMIN_PASSWORD}
       ADMIN_PASSWORD: ${NEO4J_ADMIN_PASSWORD}
+    ports:
+      - '7474:7474' # Neo4j Browser: http://localhost:7474
+      - '7687:7687' # Bolt (det backenden og cypher-shell bruger)
     volumes:
       - neo4j_data:/data
     healthcheck:
@@ -26,13 +29,27 @@ services:
       - .env
     environment:
       NEO4J_URI: ${NEO4J_URI}
-      NEO4J_DATABASE: joinin
+      NEO4J_DATABASE: ${NEO4J_DATABASE}
       NEO4J_USERNAME: ${NEO4J_ADMIN_USERNAME}
       NEO4J_PASSWORD: ${NEO4J_ADMIN_PASSWORD}
     depends_on:
       neo4j:
         condition: service_healthy
+      seed:
+        condition: service_completed_successfully
     restart: unless-stopped
+
+  # Fylder databasen med testdata (seed/dummy-data.cypher), når Neo4j er klar.
+  # Kører hver gang, men laver ingen dubletter, fordi scriptet bruger MERGE.
+  seed:
+    image: neo4j:5
+    depends_on:
+      neo4j:
+        condition: service_healthy
+    volumes:
+      - ./seed:/seed
+    command: cypher-shell -a neo4j://neo4j:7687 -u neo4j -p ${NEO4J_ADMIN_PASSWORD} -d neo4j -f /seed/dummy-data.cypher
+    restart: 'no'
 
 volumes:
   neo4j_data:

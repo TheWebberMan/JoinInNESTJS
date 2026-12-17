@@ -15,15 +15,18 @@ export class EventsController {
 
     constructor(private readonly eventsService: EventsService) {}
 
-    // GET /events: alle events (åben for alle)
+    // GET /events: kræver login, så backend kender brugerens alder.
+    // Kun events i brugerens aldersgruppe (admins ser alle).
+    @UseGuards(AuthGuard)
     @Get()
-    findAll() {
-        return this.eventsService.findAll()
+    findAll(@Request() request: any) {
+        return this.eventsService.findAll(request.user)
     }
 
+    @UseGuards(AuthGuard)
     @Get('/related/:id')
-    findReletadEvents(@Param('id', ParseIntPipe) id: number) {
-        return  this.eventsService.findRelatedEvents(id)
+    findReletadEvents(@Param('id', ParseIntPipe) id: number, @Request() request: any) {
+        return  this.eventsService.findRelatedEvents(id, request.user)
     }
     
 
@@ -35,10 +38,11 @@ export class EventsController {
         return this.eventsService.findParticipatingEventIds(request.user.id)
     }
 
-    // GET /events/:id: ét event (åben for alle)
+    // GET /events/:id: ét event. Kræver login; 404 hvis brugeren ikke er i aldersgruppen.
+    @UseGuards(AuthGuard)
     @Get(':id')
-    findByID(@Param('id') id: number) {
-        return  this.eventsService.findById(id)
+    findByID(@Param('id', ParseIntPipe) id: number, @Request() request: any) {
+        return  this.eventsService.findById(id, request.user)
     }
 
     // The logged-in user becomes the host (HOSTS edge)
@@ -70,7 +74,7 @@ export class EventsController {
     @UseGuards(AuthGuard)
     @Post('/participate/:id')
     participate(@Param('id', ParseIntPipe) id: number, @Request() request: any){
-        return this.eventsService.participate(id, request.user.id)
+        return this.eventsService.participate(id, request.user)
     }
 
     // Admin only: full names of the participants

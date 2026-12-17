@@ -1,4 +1,4 @@
-import { IsString, IsNotEmpty, IsLatitude, IsLongitude, IsArray, ArrayNotEmpty, IsIn } from "class-validator";
+import { IsString, IsNotEmpty, IsArray, ArrayNotEmpty, IsIn, IsInt, Min, Max } from "class-validator";
 import { EVENT_TAGS, type EventTag } from "../event-tags.js";
 
 // No "host" field: the host is always the logged-in user (the HOSTS edge).
@@ -24,4 +24,14 @@ export class CreateEventDto {
     @IsString()
     @IsNotEmpty()
     address: string;
+    // Aldersgruppe: kun brugere med minAge <= alder <= maxAge kan se eventet.
+    // At minAge <= maxAge tjekkes i EventsService.
+    @IsInt()
+    @Min(0)
+    @Max(120)
+    minAge: number;
+    @IsInt()
+    @Min(0)
+    @Max(120)
+    maxAge: number;
 }

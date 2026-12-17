@@ -17,6 +17,8 @@ export class Event {
     image: string;
     date: string;
     address: string;
+    minAge: number | null;       // null = ingen aldersgrænse (ældre events)
+    maxAge: number | null;
     host: EventHost | null;      // built from the (:User)-[:HOSTS]->(:Event) edge
     participantCount: number;    // counted from PARTICIPATES_IN edges
 }

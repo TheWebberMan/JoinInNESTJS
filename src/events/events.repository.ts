@@ -17,6 +17,15 @@ const EVENT_RETURN = `
          COUNT { (:User)-[:PARTICIPATES_IN]->(e) } AS participantCount
 `;
 
+// Aldersfilter: kræver at brugeren er matchet som "me" og eventet som "e".
+// Brugeren ser eventet hvis minAge <= alder <= maxAge, eller hvis brugeren selv er vært.
+// Events uden minAge/maxAge (oprettet før funktionen) har ingen grænse.
+// Har brugeren ingen alder, bliver sammenligningen null, og eventet vises ikke.
+const AGE_FILTER = `
+  (coalesce(e.minAge, 0) <= me.age AND me.age <= coalesce(e.maxAge, 1000))
+  OR (me)-[:HOSTS]->(e)
+`;
+
 // Al kommunikation med Neo4j om events sker her (Cypher-queries)
 @Injectable()
 export class EventsRepository {
@@ -27,7 +36,9 @@ export class EventsRepository {
     private readonly config: ConfigService,
   ) {}
 
-  async findById(id: number): Promise<Event
+  // Med userId: returnerer kun eventet hvis brugeren er i aldersgruppen (ellers null).
+  // Uden userId: intet filter (bruges internt, fx til at tjekke vært ved update/delete).
+  async findById(id: number, userId?: string): Promise<Event
    | null> {
   const session = this.driver.session({
     database: this.config.getOrThrow<string>('NEO4J_DATABASE'),
@@ -37,9 +48,11 @@ export class EventsRepository {
     const result = await session.run(
       `
         MATCH (e:Event {id: $id})
+        ${userId ? `MATCH (me:User {id: $userId}) WHERE ${AGE_FILTER}` : ''}
+        WITH e
         ${EVENT_RETURN}
       `,
-      { id: neo4j.int(id) },
+      { id: neo4j.int(id), userId: userId ?? null },
     );
 
     if (result.records.length === 0) {
@@ -53,16 +66,23 @@ export class EventsRepository {
 }
 
   // Mønstret i alle metoder: åbn en session, kør query, luk sessionen i finally (også ved fejl)
-  async findAll(): Promise<Event[]> {
+  // Med userId: kun events hvor brugerens alder er inden for aldersgruppen.
+  // Uden userId: alle events (admins).
+  async findAll(userId?: string): Promise<Event[]> {
     const session = this.driver.session({
   database: this.config.getOrThrow<string>('NEO4J_DATABASE'),
 });
 
     try {
-      const result = await session.run(`
+      const result = await session.run(
+        `
         MATCH (e:Event)
+        ${userId ? `MATCH (me:User {id: $userId}) WHERE ${AGE_FILTER}` : ''}
+        WITH e
         ${EVENT_RETURN}
-      `);
+      `,
+        { userId: userId ?? null },
+      );
 
       // Hver række (record) laves om til et Event-objekt
       return result.records.map(record => this.mapEventRecord(record));
@@ -71,7 +91,8 @@ export class EventsRepository {
     }
 }
 
-async findRelatedEvents(eventId: number): Promise<Event[]> {
+// Uden userId: intet aldersfilter (admins)
+async findRelatedEvents(eventId: number, userId?: string): Promise<Event[]> {
     const session = this.driver.session({
     database: this.config.getOrThrow<string>('NEO4J_DATABASE'),
   });
@@ -83,6 +104,12 @@ async findRelatedEvents(eventId: number): Promise<Event[]> {
 
             MATCH (u)-[:PARTICIPATES_IN]->(other:Event)
             WHERE other.id <> $eventId
+
+            ${userId ? `
+            // Aldersfilter på de relaterede events
+            WITH u, other, other AS e
+            MATCH (me:User {id: $userId})
+            WHERE ${AGE_FILTER}` : ''}
 
             WITH other, COUNT(DISTINCT u) AS sharedParticipants
 
@@ -99,7 +126,7 @@ async findRelatedEvents(eventId: number): Promise<Event[]> {
 
             ORDER BY sharedParticipants DESC
             `,
-            { eventId }
+            { eventId: neo4j.int(eventId), userId: userId ?? null }
         );
 
         return result.records.map(record => this.mapEventRecord(record));
@@ -137,7 +164,9 @@ async create(dto: CreateEventDto, hostId: string): Promise<Event | null> {
           tags: $tags,
           image: $image,
           date: $date,
-          address: $address
+          address: $address,
+          minAge: $minAge,
+          maxAge: $maxAge
         })
         CREATE (u)-[:HOSTS]->(e)
 
@@ -153,6 +182,8 @@ async create(dto: CreateEventDto, hostId: string): Promise<Event | null> {
           image: dto.image,
           date: dto.date,
           address: dto.address,
+          minAge: neo4j.int(dto.minAge),
+          maxAge: neo4j.int(dto.maxAge),
         },
       );
 
@@ -182,7 +213,7 @@ async update(id: number, dto: UpdateEventDto): Promise<Event | null> {
         `,
         {
           id: neo4j.int(id),   // ids are stored as Neo4j integers
-          changes: { ...dto }, // only the fields sent in the request
+          changes: this.toChanges(dto), // only the fields sent in the request
         },
       );
 
@@ -358,9 +389,19 @@ private mapEventRecord(record: Neo4jRecord): Event {
     return {
       ...fields,
       id: this.toNumber(properties.id),
+      minAge: properties.minAge != null ? this.toNumber(properties.minAge) : null,
+      maxAge: properties.maxAge != null ? this.toNumber(properties.maxAge) : null,
       host: host ? { id: host.id, name: host.name } : null,
       participantCount: this.toNumber(record.get('participantCount')),
     };
+  }
+
+// PATCH-felterne klar til Neo4j: aldre gemmes som heltal, ligesom ved create.
+private toChanges(dto: UpdateEventDto): Record<string, unknown> {
+    const changes: Record<string, unknown> = { ...dto };
+    if (dto.minAge !== undefined) changes.minAge = neo4j.int(dto.minAge);
+    if (dto.maxAge !== undefined) changes.maxAge = neo4j.int(dto.maxAge);
+    return changes;
   }
 
 // Neo4j returnerer heltal som sin egen Integer-type. Her laves de om til almindelige JS-tal.
